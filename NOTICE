@@ -1,0 +1,12 @@
+CatBoost.NET
+Copyright 2026 Oleksandr Panasenko
+
+This product is an independent, unofficial C# port of CatBoost
+(https://github.com/catboost/catboost), version v1.2.10.
+
+CatBoost
+Copyright 2017-2026 YANDEX LLC
+Licensed under the Apache License, Version 2.0.
+
+This project is not affiliated with or endorsed by YANDEX LLC or the
+CatBoost authors.
