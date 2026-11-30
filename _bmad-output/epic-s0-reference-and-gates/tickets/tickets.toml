@@ -1,0 +1,110 @@
+[[entry]]
+id = 1
+type = "story"
+title = "The pinned reference builds from source"
+description = "Зафіксований upstream збирається в контейнері Linux x64 (образ за digest, фіксовані SIMD і кількість потоків), образ опублікований у GitHub Container Registry (доступ на запис за потреби надає власник продукту). Передає образ і reference.lock у stories 2, 7 і 9."
+verify = "З чистого клону одна команда збирає образ, reference.lock описує збірку; пікова пам'ять збірки записана."
+covers = ["R1", "R10"]
+after = []
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "The runner repeats its own trees"
+description = "Runner навчає за єдиним описом тесту й пише golden fixtures з маніфестом. Передає формати опису та маніфесту в stories 3, 6 і 9."
+verify = "Два незалежні запуски дають тотожні дерева та значення; маніфест містить SHA, команду, параметри, seed і хеші входів."
+covers = ["R2", "R10"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "The runner dumps every training iteration"
+description = "Інструментований еталон вивантажує approx, стан RNG та оцінки кандидатів на спліт для кожної ітерації, не змінюючи дерев. Передає формат дампа в story 6, а інструментований образ у story 9."
+verify = "Дамп охоплює кожну ітерацію та кандидата, а його дерева збігаються з деревами неінструментованої збірки."
+covers = ["R3", "R10"]
+after = [2]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "A solution builds and tests with strict gates"
+description = "Solution за Structural seed збирається без попереджень, із закріпленими SDK та пакетами, аналізаторами, перевірками дублювання й ліцензій; містить шаблон TestSpec, схему ID та порожні реєстри; власник продукту затверджує інструмент і поріг дублікатів. Передає їх у stories 5, 6 і 7."
+verify = "Build і test проходять на Linux; блок-дублікат, залежність поза переліком, System.Random і P/Invoke у src кожен дають помилку."
+covers = ["R5", "R6", "R8", "R10"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "CI builds and tests every MR on Linux and Windows"
+description = "CI на GitHub запускає збірку, тести та гейти збірки на кожному MR. Передає pipeline у story 9."
+verify = "MR зелений на обох платформах, а навмисно зламаний тест робить його червоним."
+covers = ["R6", "R9"]
+after = [4]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Conformance compares C# results against the reference"
+description = "C# runner читає той самий опис тесту, а одна команда застосовує правила AD-22 в одному місці й показує першу розбіжність за стадіями. Передає команду в story 9."
+verify = "Однакові результати проходять; змінений спліт, значення поза допуском і розбіжність виду NaN кожне падає зі стадією, індексом, expected і actual."
+covers = ["R4", "R10"]
+after = [3, 4]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Every upstream test is registered"
+description = "Усі upstream-тести зафіксованої версії внесені в реєстр зі стабільними ID та повними полями. Передає чинну схему ID у story 8."
+verify = "Команда повноти не знаходить upstream-тесту без ID, C++ джерела та статусу."
+covers = ["R5", "R10"]
+after = [1, 4]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Every upstream feature and parameter is registered"
+description = "Можливості, параметри з aliases, формати, алгоритми, платформи та публічні операції внесені в реєстр і пов'язані з тестами. Передає реєстри в story 9."
+verify = "Команда повноти не знаходить параметра чи публічної операції без запису в реєстрі."
+covers = ["R5", "R10"]
+after = [7]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "No merge can cheat the gates"
+description = "CI додає conformance, перегенерацію fixtures і перевірки проти обходу, зокрема заборону сесії реалізації змінювати тести, TestSpec і fixtures своєї story (AD-18); власник продукту робить перевірки обов'язковими в окремому ruleset без обходу. Свіжа сесія агента запускає все лише за AGENTS.md."
+verify = "Пробний MR з кожною забороненою зміною, включно зі зміною тесту своєї story в сесії реалізації, червоний і не мерджиться, чистий MR зелений, TODO (S0) не лишилося."
+covers = ["R7", "R9", "R10"]
+after = [5, 6, 8]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
