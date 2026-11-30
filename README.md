@@ -2,6 +2,8 @@
 
 Повнофункціональна реалізація [CatBoost](https://github.com/catboost/catboost) мовою C# для .NET. Це порт, а не обгортка над native-бібліотекою. Оригінальна C++ реалізація є еталоном алгоритмів, числових результатів і продуктивності.
 
+**Неофіційний проєкт:** CatBoost.NET не пов'язаний з YANDEX LLC чи авторами CatBoost і не схвалений ними.
+
 **Стан:** є постановка задачі та архітектура, коду ще немає.
 
 Вимоги та критерії приймання: [docs/CatBoost_DotNet_Technical_Specification.md](docs/CatBoost_DotNet_Technical_Specification.md).
@@ -47,3 +49,7 @@ S0 виконується story за story (`bmad-build`) без нього. З 
 - сам інструмент і реєстрація хуків: `bmad-loop init --cli claude`.
 
 `bmad-loop init` записує у `.claude/settings.json` абсолютні шляхи вашої машини, тому цей файл не комітиться.
+
+## Ліцензія
+
+[Apache-2.0](LICENSE). Відомості про CatBoost — у [NOTICE](NOTICE), про сторонні інструменти розробки — у [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
