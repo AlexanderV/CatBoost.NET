@@ -1168,9 +1168,12 @@ public sealed class ConformanceCommand_Run_Tests
         First(report).Path.Should().Be("oblivious_trees[2].splits[0].float_feature_index");
     }
 
-    /// <summary>What is common to the model comes before the iterations: preprocessing, quantization, CTR.</summary>
+    /// <summary>
+    /// What is common to the model comes before the iterations: preprocessing and the quantization that no
+    /// split derives. The borders and CTR data that follow from the used splits come after all trees.
+    /// </summary>
     [Test]
-    public void Run_ModelWideDivergences_ComeBeforeTheIterations()
+    public void Run_ModelWideDivergences_ComeBeforeTheIterationsExceptTheDerivedFields()
     {
         // Arrange
         using var workspace = new ConformanceWorkspace(Adult);
@@ -1181,6 +1184,7 @@ public sealed class ConformanceCommand_Run_Tests
         ConformanceWorkspace.EditJson(model, json =>
         {
             json["features_info"]!["float_features"]![0]!["borders"]![0] = -7;
+            json["features_info"]!["float_features"]![0]!["has_nans"] = true;
             json["model_info"]!["params"]!["boosting_options"]!["iterations"] = 21;
         });
 
@@ -1189,8 +1193,206 @@ public sealed class ConformanceCommand_Run_Tests
 
         // Assert
         run.ExitCode.Should().Be(1);
-        Divergences(workspace.ReadReport(Adult)).Select(divergence => (divergence.Stage, divergence.Iteration))
-            .Should().Equal(("preprocessing", null), ("quantization", null), ("ctr", null), ("tree", 1));
+        Divergences(workspace.ReadReport(Adult)).Select(divergence => (divergence.Stage, divergence.Iteration, divergence.Path == "features_info.float_features[0].has_nans"))
+            .Should().Equal(("preprocessing", null, false), ("quantization", null, true), ("tree", 1, false), ("quantization", null, false), ("ctr", null, false));
+        run.Error[0].Should().StartWith("adult-logloss: failed at preprocessing: model.json model_info.params.boosting_options.iterations: ");
+    }
+
+    // ----- Fields derived from the used splits ---------------------------------------------------
+
+    /// <summary>
+    /// A consistent other split in the last iteration (the border list and every split_index follow it) is
+    /// a divergence of that split, not of the quantization that comes with it.
+    /// </summary>
+    [Test]
+    public void Run_ConsistentOtherFloatSplitInTheLastIteration_FailsAtSplitOfThatIteration()
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(Higgs);
+        workspace.CreateResults(Higgs);
+        ConformanceWorkspace.EditJson(workspace.ResultFile(Higgs, Model), model => ConsistentModel.ChangeSplit(model, 19, 0, null, 1.25));
+
+        // Act
+        var run = workspace.Compare(Higgs);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        run.Error.Should().Equal(
+            "higgs-rmse: failed at split, iteration 20: model.json oblivious_trees[19].splits[0].border: expected 1.2484242916107178, actual 1.25",
+            Failed);
+        var report = workspace.ReadReport(Higgs);
+        var divergences = Divergences(report);
+        divergences[0].Should().Be(new Divergence("split", 20, Model, "oblivious_trees[19].splits[0].border", "1.2484242916107178", "1.25"));
+        First(report).Should().Be(divergences[0]);
+        divergences.Skip(1).Should().OnlyContain(divergence => divergence.Iteration == null, "the rest follows from the choice");
+        divergences.Skip(1).First().Should().Be(new Divergence("quantization", null, Model, "features_info.float_features[21].borders (length)", "4", "5"));
+        divergences.Should().Contain(new Divergence("split", null, Model, "oblivious_trees[19].splits[0].split_index", "78", "79"));
+        ((bool)report["exception_candidate"]!).Should().BeFalse();
+    }
+
+    /// <summary>The same for a CTR split: the borders of the CTR and the split_index values follow it.</summary>
+    [Test]
+    public void Run_ConsistentOtherCtrSplitInTheLastIteration_FailsAtSplitOfThatIteration()
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(Adult);
+        workspace.CreateResults(Adult);
+        ConformanceWorkspace.EditJson(workspace.ResultFile(Adult, Model), model => ConsistentModel.ChangeSplit(model, 19, 0, null, 4.5));
+
+        // Act
+        var run = workspace.Compare(Adult);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        run.Error.Should().Equal(
+            "adult-logloss: failed at split, iteration 20: model.json oblivious_trees[19].splits[0].border: expected 10.999999046325684, actual 4.5",
+            Failed);
+        var divergences = Divergences(workspace.ReadReport(Adult));
+        divergences[0].Should().Be(new Divergence("split", 20, Model, "oblivious_trees[19].splits[0].border", "10.999999046325684", "4.5"));
+        divergences.Skip(1).Should().OnlyContain(divergence => divergence.Iteration == null, "the rest follows from the choice");
+        divergences.Skip(1).First().Should().Be(new Divergence("ctr", null, Model, "features_info.ctrs[4].borders[0]", "5.999999046325684", "4.5"));
+        divergences.Should().Contain(new Divergence("split", null, Model, "oblivious_trees[19].splits[0].split_index", "45", "43"));
+        divergences.Should().NotContain(divergence => divergence.Path.StartsWith("ctr_data", StringComparison.Ordinal), "the CTR tables stay");
+    }
+
+    /// <summary>
+    /// With equal trees a divergence of the derived fields alone still fails; it is named quantization, ctr or
+    /// split without an iteration and comes after the last iteration.
+    /// </summary>
+    [Test]
+    public void Run_DivergenceOnlyInTheDerivedFields_FailsWithoutAnIteration()
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(Adult);
+        workspace.CreateResults(Adult);
+        var model = workspace.ResultFile(Adult, Model);
+        ConformanceWorkspace.ReplaceAfter(model, "\"ctr_data\"", "\"counter_denominator\": 93", "\"counter_denominator\": 94");
+        ConformanceWorkspace.EditJson(model, json =>
+        {
+            json["features_info"]!["float_features"]![0]!["borders"]![0] = -7;
+            json["features_info"]!["ctrs"]![0]!["borders"]![0] = 1.5;
+            json["oblivious_trees"]![0]!["splits"]![0]!["split_index"] = 18;
+        });
+
+        // Act
+        var run = workspace.Compare(Adult);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var divergences = Divergences(workspace.ReadReport(Adult));
+        divergences.Select(divergence => (divergence.Stage, divergence.Iteration))
+            .Should().Equal(("quantization", null), ("ctr", null), ("ctr", null), ("split", null));
+        divergences.Select(divergence => divergence.Path).Should().BeEquivalentTo(
+            "features_info.float_features[0].borders[0]",
+            "features_info.ctrs[0].borders[0]",
+            "ctr_data[\"{\\\"identifier\\\":[{\\\"cat_feature_index\\\":10,\\\"combination_element\\\":\\\"cat_feature_value\\\"}],\\\"type\\\":\\\"Counter\\\"}\"].counter_denominator",
+            "oblivious_trees[0].splits[0].split_index");
+        run.Error[0].Should().StartWith("adult-logloss: failed at quantization: model.json features_info.float_features[0].borders[0]: expected 26.5, actual -7");
+    }
+
+    /// <summary>The derived fields come after the last iteration and before what follows all trees.</summary>
+    [Test]
+    public void Run_DerivedFieldsAndTheEndOfTheModel_AreOrderedAfterTheLastIteration()
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(Higgs);
+        workspace.CreateResults(Higgs);
+        var model = workspace.ResultFile(Higgs, Model);
+        ConformanceWorkspace.ReplaceAfter(model, "learn_metrics_history", "0.43691369959764703", "0.436914");
+        ConformanceWorkspace.ReplaceAfter(model, "\"scale_and_bias\"", "0.603960394859314", "0.6039604");
+        ConformanceWorkspace.SetCell(workspace.ResultFile(Higgs, Predictions), "RawFormulaVal", 0, "0.7647509296", "0.7647509396");
+        ConformanceWorkspace.EditJson(model, json =>
+        {
+            json["oblivious_trees"]![19]!["leaf_values"]![0] = 5;
+            json["oblivious_trees"]![0]!["splits"]![0]!["split_index"] = 30;
+            json["features_info"]!["float_features"]![0]!["borders"]![0] = -7;
+        });
+
+        // Act
+        var run = workspace.Compare(Higgs);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        Divergences(workspace.ReadReport(Higgs)).Select(divergence => (divergence.Stage, divergence.Iteration))
+            .Should().Equal(("leaf_estimation", 20), ("quantization", null), ("split", null), ("leaf_estimation", null), ("prediction", null), ("metric", null));
+    }
+
+    /// <summary>
+    /// A consistent result of an equivalent choice stays marked: the model.json borders and split_index that
+    /// follow the changed choice do not come before it.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Run_EquivalentChoiceWithTheDerivedFieldsOfTheModel_IsMarked(bool oneCandidate)
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(HiggsDump);
+        ArrangeEquivalentChoice(workspace, oneCandidate);
+        var (feature, bin, border) = oneCandidate ? (7, 5, 0.95645833) : (26, 5, 1.1256684);
+        ConformanceWorkspace.EditJson(workspace.ResultFile(HiggsDump, Model), model => ConsistentModel.ChangeSplit(model, 0, 0, feature, border));
+        ConformanceWorkspace.EditDumpRecord(workspace.ResultFile(HiggsDump, Dump), "iteration:1", record => SetFirstTreeSplit(record, feature, bin, border));
+
+        // Act
+        var run = workspace.Compare(HiggsDump);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var report = workspace.ReadReport(HiggsDump);
+        var divergences = Divergences(report);
+        (First(report).Stage, First(report).Iteration, First(report).File).Should().Be(("split", 1, Dump));
+        divergences.Should().Contain(divergence => divergence.File == Model && divergence.Path == "oblivious_trees[0].splits[0].border" && divergence.Iteration == 1);
+        divergences.Should().Contain(divergence => divergence.File == Model && divergence.Stage == "quantization" && divergence.Iteration == null);
+        divergences.Should().Contain(divergence => divergence.File == Model && divergence.Stage == "split" && divergence.Iteration == null && divergence.Path.EndsWith(".split_index", StringComparison.Ordinal));
+        ((bool)report["exception_candidate"]!).Should().BeTrue();
+        run.Error.Should().HaveCount(2);
+        run.Error[0].Should().StartWith("higgs-rmse-dump: failed at split, iteration 1: dump.jsonl.gz split[iteration=1,depth=0].chosen.").And.EndWith(Marker);
+        run.Error[1].Should().Be(Failed);
+    }
+
+    // ----- One-line values -----------------------------------------------------------------------
+
+    /// <summary>
+    /// An object or array on one side is written compactly, in one line, in the stderr line and in
+    /// report.json; the other side is a different type or a scalar.
+    /// </summary>
+    [TestCaseSource(nameof(StructuredValues))]
+    public void Run_StructuredValueOnOneSide_IsWrittenInOneLine(StructuredValue value)
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(value.CaseName);
+        workspace.CreateResults(value.CaseName);
+        var model = workspace.ResultFile(value.CaseName, Model);
+        if (value.Replacement is null)
+        {
+            ConformanceWorkspace.EditJson(model, json => value.Edit!(json));
+        }
+        else
+        {
+            ConformanceWorkspace.ReplaceAfter(model, value.Anchor!, value.Old!, value.Replacement);
+        }
+
+        // Act
+        var run = workspace.Compare(value.CaseName);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var first = First(workspace.ReadReport(value.CaseName));
+        (first.Stage, first.Iteration, first.File, first.Path).Should().Be((value.Stage, null, Model, value.Path));
+        first.Expected.Should().StartWith(value.ExpectedStart);
+        if (value.Actual is not null)
+        {
+            first.Actual.Should().Be(value.Actual);
+        }
+
+        foreach (var text in new[] { first.Expected, first.Actual })
+        {
+            text.Should().NotContainAny("\n", "\r", "  ", ": ", ", ");
+        }
+
+        run.Error.Should().HaveCount(2, "the line of the divergence is one line");
+        run.Error[0].Should().StartWith($"{value.CaseName}: failed at {value.Stage}: model.json {value.Path}: expected ")
+            .And.Contain($"expected {first.Expected}, actual {first.Actual}");
+        run.Error[1].Should().Be(Failed);
     }
 
     /// <summary>After all trees: model-wide leaf estimation, then predictions, then metrics.</summary>
@@ -1713,6 +1915,20 @@ public sealed class ConformanceCommand_Run_Tests
         yield return Case("dump starting approx", new TolerantDistortion(new(HiggsDump, Dump, "\"starting_approx\":[", "header"), "0.603960394859314", "0.60396039486", "0.6039604", new("preprocessing", null, "header.starting_approx[0]")));
     }
 
+    private static IEnumerable<TestCaseData> StructuredValues()
+    {
+        const string Borders = "features_info.float_features[0].borders[0]";
+        const string FirstBorders = "[{\"borders\":[0.30324608087539673,0.3062657117843628,";
+        yield return Case("array replaced by a number", new StructuredValue(
+            Higgs, "quantization", "features_info.float_features", FirstBorders, "5", null, null, null, json => json["features_info"]!["float_features"] = 5));
+        yield return Case("object replaced by null", new StructuredValue(
+            Adult, "ctr", "ctr_data", "{\"{", "null", null, null, null, json => json["ctr_data"] = null));
+        yield return Case("number replaced by an object", new StructuredValue(
+            Higgs, "quantization", Borders, "0.30324608087539673", "{\"a\":[1,2]}", "\"float_features\"", "0.30324608087539673", "{\n    \"a\": [\n      1,\n      2\n    ]\n  }", null));
+        yield return Case("number replaced by an array", new StructuredValue(
+            Higgs, "quantization", Borders, "0.30324608087539673", "[1,2]", "\"float_features\"", "0.30324608087539673", "[\n 1,\n 2\n ]", null));
+    }
+
     private static IEnumerable<TestCaseData> Choices()
     {
         // The first choice of higgs-rmse-dump: the reference takes bin 6 of feature 7 (candidate 7, gain
@@ -1879,6 +2095,13 @@ public sealed class ConformanceCommand_Run_Tests
 
     /// <summary>A tolerant value of the reference with one value inside the tolerance and one outside.</summary>
     public sealed record TolerantDistortion(Target Target, string Expected, string Inside, string Outside, Place Place);
+
+    /// <summary>
+    /// A value of model.json that is an object or array on one side: where it is, what the line of the
+    /// divergence starts with, and how the results change it (a JSON edit, or a text replacement).
+    /// </summary>
+    public sealed record StructuredValue(
+        string CaseName, string Stage, string Path, string ExpectedStart, string? Actual, string? Anchor, string? Old, string? Replacement, Action<JsonObject>? Edit);
 
     /// <summary>
     /// Scores changed in the reference dump (anchor, old text, new text), the split that the results choose

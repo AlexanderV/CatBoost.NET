@@ -2,7 +2,7 @@
 
 - **ID:** GATE-CONFORMANCE-001
 - **Title:** Conformance command: comparison of C# results with the golden fixtures by AD-22
-- **Status:** Green
+- **Status:** Red
 - **Last updated:** 2026-12-01
 
 ## 1. Sources
@@ -31,6 +31,8 @@ Corner cases and upstream quirks (reproduced as they are):
 
 - Everything that AD-22 does not name as tolerant is exact, unknown fields, columns and files included (S2, S4).
 - The first divergence is ordered by iteration, then stage; model-wide stages come before the iterations, predictions and metrics after all trees (S2, S4).
+- The model.json fields that follow from the used splits (`float_features[f].borders`, `features_info.ctrs`, `ctr_data`, `split_index`) are exact and come after all trees, so another split that changes them is named at stage `split` of its own iteration; the mark of an equivalent choice survives such a consistent result (S4).
+- `expected` and `actual` of a divergence are one line: JSON objects and arrays are written compactly (S4).
 - An equivalent choice fails like any other divergence and is only marked `exception_candidate` (S3, S4).
 - All selected cases are checked before the first comparison and write; an impossible run writes no report (S4).
 
@@ -51,8 +53,8 @@ the `Ad22.Matches` tests are inputs of the rule of AD-22.
 | Fixture or upstream test | Case description | Used by |
 |--------------------------|------------------|---------|
 | tests/TestData/higgs-rmse | reference/cases/higgs-rmse.json | model.json, predictions, leaf indexes, structure, ordering |
-| tests/TestData/higgs-rmse-dump | reference/cases/higgs-rmse-dump.json | dump quantities, equivalent choice |
-| tests/TestData/adult-logloss | reference/cases/adult-logloss.json | CTR data, Probability, Class |
+| tests/TestData/higgs-rmse-dump | reference/cases/higgs-rmse-dump.json | dump quantities, equivalent choice, equivalent choice with derived fields of the model |
+| tests/TestData/adult-logloss | reference/cases/adult-logloss.json | CTR data, Probability, Class, derived fields of the model, one-line values |
 | tests/TestData/cloudness_small-multiclass | reference/cases/cloudness_small-multiclass.json | `RawFormulaVal:Class=1` |
 | tests/TestData/adult-depth-limit-error | reference/cases/adult-depth-limit-error.json | error condition |
 | every fixture of the repository | every description | match of the whole repository |
@@ -60,7 +62,7 @@ the `Ad22.Matches` tests are inputs of the rule of AD-22.
 ## 4. Test cases
 
 All tests are unit tests in tests/CatBoost.Tests/Unit/Conformance: `Ad22_Matches_Tests.cs` (T1-T2) and
-`ConformanceCommand_Run_Tests.cs` (T3-T55). `ConformanceWorkspace.cs` is a helper without tests: a
+`ConformanceCommand_Run_Tests.cs` (T3-T60). `ConformanceWorkspace.cs` is a helper without tests: a
 temporary repository root with copies of descriptions and fixtures.
 
 | ID | Test name | Technique | Input | Expected outcome | Source |
@@ -105,7 +107,7 @@ temporary repository root with copies of descriptions and fixtures.
 | T38 | `Run_UnknownFieldWithinTolerance_FailsExactly` | unit | unknown field differs by 1e-10 | fails | S2 Boundaries |
 | T39 | `Run_MissingDumpRecord_FailsAtItsIteration`, `Run_UnreadableResultFile_FailsWithItsName` | unit | record removed; broken JSON, gzip, repeated key | exit 1 | S4 |
 | T40 | `Run_ItemOfTheResultsThatIsNoCase_FailsOnlyWithoutCaseNames` | unit | stray directory | exit 1 only without names | S4 |
-| T41 | `Run_LaterStageOfAnEarlierIteration_IsFirst`, `Run_SeveralStagesOfOneIteration_AreOrderedByStage`, `Run_ModelWideDivergences_ComeBeforeTheIterations`, `Run_DivergencesAfterTheTrees_FollowTheLastIteration` | unit | several divergences | agreed order | S2 AC3, S1.5 |
+| T41 | `Run_LaterStageOfAnEarlierIteration_IsFirst`, `Run_SeveralStagesOfOneIteration_AreOrderedByStage`, `Run_ModelWideDivergences_ComeBeforeTheIterationsExceptTheDerivedFields`, `Run_DivergencesAfterTheTrees_FollowTheLastIteration` | unit | several divergences | agreed order; the derived fields of the model (T56-T59) are after the trees | S2 AC3, S1.5, S4 |
 | T42 | `Run_SameStageInDumpAndModel_ListsTheDumpFirst`, `Run_SameStageInDumpAndLeafIndexes_ListsTheDumpFirst` | unit | same iteration and stage | dump first | S4 |
 | T43 | `Run_MoreThanOneHundredDivergences_KeepsTheFirstOneHundred` | unit | 2020 divergences | count 2020, 100 kept | S4 |
 | T44 | `Run_SeveralFailedCases_PrintsOneLineEachInOrder`, `Run_PassedAndFailedCase_ReportsEach` | unit | several cases | one line per failed case, order | S4 |
@@ -120,6 +122,11 @@ temporary repository root with copies of descriptions and fixtures.
 | T53 | `Run_DumpWithByteOrderMark_FailsAsUnreadable` | unit | dump content with a UTF-8 BOM; UTF-16 LE and BE with a BOM | exit 1, one divergence of the whole file, `<unreadable>` | S4 |
 | T54 | `Run_TolerantCellWithTrailingNul_FailsExactly` | unit | NUL after a tolerant TSV number, equal to the reference or inside the tolerance | exit 1, exact divergence without errors | S4 |
 | T55 | `Run_UnreadableValueOfTheModel_FailsAndReportsEveryCase` | unit | model.json with a lone surrogate in a string; an exact number with exponent 4294967296; two selected cases | exit 1, `<unreadable>`, a report for each case | S4 |
+| T56 | `Run_ConsistentOtherFloatSplitInTheLastIteration_FailsAtSplitOfThatIteration`, `Run_ConsistentOtherCtrSplitInTheLastIteration_FailsAtSplitOfThatIteration` | unit | higgs-rmse: border of the first split of the last tree changed, border list and split_index follow; adult-logloss: the same for a CTR split (ctr_data unchanged); built by `ConsistentModel` | first divergence is `split` of iteration 20 at the border, the rest has no iteration (borders, split_index) | S4 |
+| T57 | `Run_DivergenceOnlyInTheDerivedFields_FailsWithoutAnIteration` | unit | adult-logloss: only a border, a CTR border, a counter of `ctr_data` and a split_index differ | exit 1; quantization, ctr, ctr, split, all without an iteration | S4 |
+| T58 | `Run_DerivedFieldsAndTheEndOfTheModel_AreOrderedAfterTheLastIteration` | unit | higgs-rmse: leaf of the last tree, border, split_index, bias, prediction, metric | order: leaf_estimation 20, quantization, split, leaf_estimation, prediction, metric | S4 |
+| T59 | `Run_EquivalentChoiceWithTheDerivedFieldsOfTheModel_IsMarked` | unit | higgs-rmse-dump: equivalent choice (two candidates, one candidate) with model.json borders and split_index following it | exit 1, first divergence in the dump at split 1, marked | S3, S4 |
+| T60 | `Run_StructuredValueOnOneSide_IsWrittenInOneLine` | unit | array replaced by a number, object by null, number by an object or array written with line breaks | `expected`/`actual` without line breaks or spaces, stderr line is one line, same in report.json | S4 |
 
 ## 5. Invariants
 
@@ -128,7 +135,7 @@ temporary repository root with copies of descriptions and fixtures.
 | INV-1 | No run changes tests/TestData or reference/ | T3, T7, T49 | S2 Never |
 | INV-2 | There is one tolerance, 1e-9 with `atol` 0, and no argument or description sets another | T5, T45, T46 | S2 Boundaries |
 | INV-3 | A run without data is never a success | T46-T48 | S2 Boundaries |
-| INV-4 | A divergence never passes silently, an equivalent choice included | T29, T30, T51-T55 | S3 |
+| INV-4 | A divergence never passes silently, an equivalent choice included | T29, T30, T51-T55, T59 | S3 |
 
 ## 6. Existing tests
 
@@ -173,6 +180,13 @@ Observed 2026-12-01: 263 tests, 32 failed, 231 passed, 0 skipped.
 Observed 2026-12-01 at fe0338ae22a3c6b6702611d6f19c02c592aeeabe: `dotnet build CatBoost.sln` (0 warnings,
 0 errors), then `dotnet test CatBoost.sln`: 263 tests, 263 passed, 0 failed, 0 skipped.
 
+### Third red run
+
+Contract amended in ffebc65 (derived model.json fields after all trees; one-line values). T41 is changed (test
+renamed to `Run_ModelWideDivergences_ComeBeforeTheIterationsExceptTheDerivedFields`) and T56-T60 are added,
+written without reading the C# code of Conformance. Commands: `dotnet build CatBoost.sln` (0 warnings,
+0 errors), then `dotnet test CatBoost.sln --no-build`. RESULT_PLACEHOLDER
+
 ## 8. Assumptions and open questions
 
 Findings about wrong tests or sources go to `registry/findings.json`.
@@ -193,6 +207,12 @@ Readings chosen where the contract is silent or ambiguous:
 - T29 and T30 change only `chosen` of the split record, not the `chosen` flags of the candidates; T51 covers the flags.
 - T53: an unreadable file is a divergence of the whole file (empty path). Its stage and `expected` text are not fixed and not asserted.
 - T55: the contract does not say whether an unreadable value is reported for the whole file or at its path, nor its stage: only the file and `actual` = `<unreadable>` are asserted.
+
+- T56-T59: the divergences that follow from a consistent other split are asserted by their first element and by `Contain` (the paths of the further split_index values and of the element differences of a border list of equal length are not all listed); only their stage and absent iteration are fixed.
+- T57: the order of the `features_info.ctrs` divergence and the `ctr_data` divergence (both stage `ctr`, no iteration) is not fixed; only the stage sequence is asserted.
+- T58 does not include a `tree` divergence without an iteration (the contract names no fixture-reachable one); `leaf_estimation` without an iteration is read as coming before `prediction`.
+- T60: the `...` cut of a long value is allowed; a compact object has no `": "` or `", "` and no line break. The text of a JSON string key inside a long value is not asserted beyond the first character.
+- T56-T59 build the consistent result with `ConsistentModel` (a test helper that rebuilds the border lists and `split_index` from the used splits, in the shape of the reference fixtures); it only prepares inputs.
 
 Not covered:
 
