@@ -231,6 +231,8 @@ Readings chosen where the contract is silent or ambiguous:
 - T58 does not include a `tree` divergence without an iteration (the contract names no fixture-reachable one); `leaf_estimation` without an iteration is read as coming before `prediction`.
 - T60: the `...` cut of a long value is allowed; a compact object has no `": "` or `", "` and no line break. The text of a JSON string key inside a long value is not asserted beyond the first character.
 - T56-T59 build the consistent result with `ConsistentModel` (a test helper that rebuilds the border lists and `split_index` from the used splits, in the shape of the reference fixtures); it only prepares inputs.
+- T59: in the one-candidate case the choice is fixed by the dump (another bin of feature 7, which has a single border), so the consistent model.json keeps `split_index` and differs only in `features_info.float_features[7].borders[0]` (quantization, no iteration); the `split_index` divergence is asserted only for the two-candidate case, where the border moves from feature 7 to feature 26 and the indices shift.
+- The path of a key that is not a plain name is written `ctr_data["<JSON-escaped key>"]` (T57 expects it for the CTR table keys).
 
 Not covered:
 

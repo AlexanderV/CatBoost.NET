@@ -1342,7 +1342,17 @@ public sealed class ConformanceCommand_Run_Tests
         (First(report).Stage, First(report).Iteration, First(report).File).Should().Be(("split", 1, Dump));
         divergences.Should().Contain(divergence => divergence.File == Model && divergence.Path == "oblivious_trees[0].splits[0].border" && divergence.Iteration == 1);
         divergences.Should().Contain(divergence => divergence.File == Model && divergence.Stage == "quantization" && divergence.Iteration == null);
-        divergences.Should().Contain(divergence => divergence.File == Model && divergence.Stage == "split" && divergence.Iteration == null && divergence.Path.EndsWith(".split_index", StringComparison.Ordinal));
+        if (oneCandidate)
+        {
+            // Feature 7 has one border, so the new border takes the place of the old one and split_index stays.
+            divergences.Should().Contain(new Divergence("quantization", null, Model, "features_info.float_features[7].borders[0]", "1.2186777591705322", "0.95645833"));
+        }
+        else
+        {
+            // The only border of feature 7 goes away and feature 26 gains one, so split_index values shift.
+            divergences.Should().Contain(divergence => divergence.File == Model && divergence.Stage == "split" && divergence.Iteration == null && divergence.Path.EndsWith(".split_index", StringComparison.Ordinal));
+        }
+
         ((bool)report["exception_candidate"]!).Should().BeTrue();
         run.Error.Should().HaveCount(2);
         run.Error[0].Should().StartWith("higgs-rmse-dump: failed at split, iteration 1: dump.jsonl.gz split[iteration=1,depth=0].chosen.").And.EndWith(Marker);
