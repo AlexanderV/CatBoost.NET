@@ -93,27 +93,7 @@
  
  #include <catboost/libs/helpers/exception.h>
  #include <catboost/libs/helpers/memory_utils.h>
-@@ -144,12 +146,14 @@
- 
-         auto objectsPermutation = CreateOrderByKey<ui32>(*learnData->ObjectsData->GetTimestamp());
- 
-+        auto objectsGroupingSubset = GetSubset(
-+            objectsGrouping,
-+            TArraySubsetIndexing<ui32>(std::move(objectsPermutation)),
-+            EObjectsOrder::Ordered
-+        );
-+        NReferenceDump::OnLearnShuffle(objectsGroupingSubset.GetObjectsIndexing());
-         return learnData->GetSubset(
--            GetSubset(
--                objectsGrouping,
--                TArraySubsetIndexing<ui32>(std::move(objectsPermutation)),
--                EObjectsOrder::Ordered
--            ),
-+            objectsGroupingSubset,
-             ParseMemorySizeDescription(catBoostOptions.SystemOptions->CpuUsedRamLimit.Get()),
-             localExecutor
-         );
-@@ -192,6 +196,7 @@
+@@ -192,6 +194,7 @@
          catBoostOptions
      )) {
          auto objectsGroupingSubset = NCB::Shuffle(learnData->ObjectsGrouping, 1, rand);
@@ -810,7 +790,7 @@
 +        return NDetail::DumpPath().Defined();
 +    }
 +
-+    // Keeps the order of the learn objects, shuffled or sorted by timestamp, for the header.
++    // Keeps the order of the shuffled learn objects for the header.
 +    inline void OnLearnShuffle(const NCB::TArraySubsetIndexing<ui32>& indexing) {
 +        if (!Dumping() && !NDetail::StatePath()) {
 +            return;

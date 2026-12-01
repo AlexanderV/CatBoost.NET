@@ -179,10 +179,10 @@
   },
   "instrumented": {
     "instrumented_tag": "v1.2.10-instrumented",
-    "instrumented_image_id": "sha256:3a5d8b0187be5e1058e4740f994b590aa2c6bb87c0ddb61445f70f6716bc8147",
+    "instrumented_image_id": "sha256:3d48a3159952ccb0ff251a1820361b116c48221b4d98a912e2b0c0df96af698a",
     "instrumented_base_image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9",
-    "instrumented_binary_sha256": "35db9c30c56d9f51094960a5e45f06bfeb827de64882995380041f8e892fa91e",
-    "instrumented_patch_sha256": "29cadd977f4c988ebb4fe698423af08ccdb05687299c181910b96b2c906b2537",
+    "instrumented_binary_sha256": "194cb55d68acc7e4ce127f6c260959e5ed42cb5016f35e6ee45d3a534726982c",
+    "instrumented_patch_sha256": "9fa9b7b4e2b38f3c31626b76bfca4ee7ac7878255ea3985eb231e6178af3423d",
     "instrumented_published_digest": null
   }
 }

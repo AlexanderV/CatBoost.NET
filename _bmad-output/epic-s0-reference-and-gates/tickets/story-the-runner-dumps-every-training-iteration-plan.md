@@ -3,14 +3,14 @@ title: 'The runner dumps every training iteration'
 type: feature
 ticket: '3'
 created: '2026-12-01'
-status: in-review
+status: built
 baseline_revision: '245b1f8cec0c738800a09274bfab83558fdce178'
 route: 'full'
 route_source: 'auto'
 risk: 'high'
-review: ''
-review_source: ''
-lenses_ran: []
+review: 'quick'
+review_source: 'pinned'
+lenses_ran: ['quick']
 review_loop_iteration: 0
 context:
   - '{project-root}/_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md'
@@ -94,9 +94,22 @@ Upstream (у `/opt/catboost-reference/src`, шляхи від `catboost/`; ко�
 - Перевірено 2026-12-01: тести runner (53) і compare (21) проходять; `build-instrumented.sh --no-cache`; `run.sh` двічі без змін удруге; `run.sh --image` інструментованим образом без змінних збігається з fixtures; `verify.sh` і `verify.sh --instrumented`; `run.sh --dump` на п'яти наявних випадках і шести разових (Ordered, model shrink, rsm з Bayesian, штрафи ознак, one-hot, Langevin) з покроковим режимом для всіх k.
 - Не зроблено: публікація інструментованого образу власником і запис `instrumented_published_digest`; перегляд `upstream.patch` власником.
 
+- Після рев'ю (2026-12-01): інструментований образ перезібрано; повна верифікація, `run.sh --dump` на п'яти наявних випадках та `run.sh --image` пройшли. Шість разових конфігурацій на цьому образі не повторювалися.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+- 2026-12-01, quick pass 1. Verdicts: high 0, medium 1, low 4, false 1, maybe-false 0.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | `OnSplitChoice` dereferences a returned candidate with no scored bin | medium | patch | `SelectBestCandidate` starts at `-inf`, so an unscored candidate is returned with `BestBinId == -1`; upstream breaks only after the hook. Now recorded as not chosen. Checked by compilation only, the branch was not reproduced. |
+| 2 | `Restore` does not check shrink history length, CTR `target_border_idx` and `border_count`, estimated `bin` | low | rejected | Confirmed by reading; only a hand-edited state reaches it, damaged and foreign states are refused. The fix adds guards. |
+| 3 | Sorting by timestamp reorders learn without `learn_shuffle` | false | rejected | With `has_time` the CLI loads the pool as `EObjectsOrder::Ordered` (`train_model.cpp:1233`), so the sort is skipped. The hook first added for it was removed. |
+| 4 | `--dump-all` skips the dump preconditions | low | patch | Failed late with `KeyError`. Checked in `_wants_dump`, with a test. |
+| 5 | README verifies the published instrumented image without pulling it | low | patch | `verify.sh` starts with `docker image inspect`. `docker pull` added. |
+| 6 | The instrumented image is not published | low | rejected | The intent leaves publication to the product owner; the plan task stays open. |
 
 ## Design Notes
 
