@@ -10,3 +10,7 @@
 - source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/story-a-solution-builds-and-tests-with-strict-gates-plan.md`
   summary: Verify.NUnit 33.8.0 from the spine Stack table cannot be used without a product owner decision before the first snapshot test.
   evidence: A scratch build on 2026-12-01 failed with SponsorCheck SC021 and the package declares `OsmfEula.txt`, which is outside the allowed licenses. Options include an older MIT version, sponsoring, or another snapshot tool.
+
+- source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/spike-gortex-upstream-catboost-plan.md`
+  summary: Spike 10 report lacks the input/output token split, per-query memory and a path listing of `~/.claude` changes that criteria 1 and 3 ask for.
+  evidence: Session reports give only total tokens; the host Claude Code session changed `~/.claude` files, so the strict before/after check could not be shown; the report states both limits and the owner can decide whether they matter for the Gortex decision.
