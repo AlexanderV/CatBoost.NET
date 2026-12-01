@@ -3,7 +3,7 @@ title: 'The runner repeats its own trees'
 type: feature
 ticket: '2'
 created: '2026-12-01'
-status: built
+status: done
 baseline_revision: '47c31e2e4d7df37ef200c28be9b1944a1e999d0b'
 route: 'full'
 route_source: 'auto'
