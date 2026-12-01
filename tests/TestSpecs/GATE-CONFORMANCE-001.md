@@ -185,7 +185,25 @@ Observed 2026-12-01 at fe0338ae22a3c6b6702611d6f19c02c592aeeabe: `dotnet build C
 Contract amended in ffebc65 (derived model.json fields after all trees; one-line values). T41 is changed (test
 renamed to `Run_ModelWideDivergences_ComeBeforeTheIterationsExceptTheDerivedFields`) and T56-T60 are added,
 written without reading the C# code of Conformance. Commands: `dotnet build CatBoost.sln` (0 warnings,
-0 errors), then `dotnet test CatBoost.sln --no-build`. RESULT_PLACEHOLDER
+0 errors), then `dotnet test CatBoost.sln --no-build`. Tests committed in b5c68a2.
+
+Observed 2026-12-01: 273 tests, 11 failed, 262 passed, 0 skipped.
+
+- `Run_ModelWideDivergences_ComeBeforeTheIterationsExceptTheDerivedFields`: the quantization of `has_nans` is
+  not second; the borders and `ctrs` are still reported before the iterations.
+- `Run_ConsistentOtherFloatSplitInTheLastIteration_FailsAtSplitOfThatIteration`: first divergence is
+  `quantization` (`features_info.float_features[21].borders (length)`), expected `split` of iteration 20.
+- `Run_ConsistentOtherCtrSplitInTheLastIteration_FailsAtSplitOfThatIteration`: first divergence is `quantization`
+  (`features_info.ctrs[4].borders[0]`), expected `split` of iteration 20.
+- `Run_DivergenceOnlyInTheDerivedFields_FailsWithoutAnIteration`: `features_info.ctrs` is reported as
+  `quantization` (expected `ctr`), `split_index` has iteration 1 (expected none).
+- `Run_DerivedFieldsAndTheEndOfTheModel_AreOrderedAfterTheLastIteration`: the border comes before the last
+  iteration.
+- `Run_EquivalentChoiceWithTheDerivedFieldsOfTheModel_IsMarked`, both cases: the first divergence is the
+  model-wide `quantization` of the borders, not the dump split, so the mark is lost.
+- `Run_StructuredValueOnOneSide_IsWrittenInOneLine`, all 4 cases: `expected` or `actual` is written with
+  line breaks and indentation.
+- The 262 other tests, T1-T55 apart from the changed T41 test, pass.
 
 ## 8. Assumptions and open questions
 
