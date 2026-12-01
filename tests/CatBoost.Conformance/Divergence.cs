@@ -44,13 +44,25 @@ internal static class Artifacts
 /// <param name="Stage">The stage.</param>
 /// <param name="Iteration">The iteration from 1, or <see langword="null"/>.</param>
 /// <param name="Depth">The depth of the split choice the value belongs to, or <see langword="null"/>.</param>
-internal readonly record struct Position(Stage Stage, int? Iteration = null, int? Depth = null)
+/// <param name="AfterTrees">
+/// Whether the value is derived from the splits of all trees and so comes after the last iteration.
+/// </param>
+internal readonly record struct Position(
+    Stage Stage,
+    int? Iteration = null,
+    int? Depth = null,
+    bool AfterTrees = false)
 {
     /// <summary>0 shared by the model, 1 inside an iteration, 2 after all trees.</summary>
     private int Phase
     {
         get
         {
+            if (AfterTrees)
+            {
+                return 2;
+            }
+
             if (Stage <= Stage.Ctr)
             {
                 return 0;

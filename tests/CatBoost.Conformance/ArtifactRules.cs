@@ -33,8 +33,12 @@ internal static class ArtifactRules
     /// <summary><c>model.json</c>.</summary>
     public static Rule Model(IReadOnlyList<Segment> path) => Key(path, 0) switch
     {
+        // The borders and CTRs of the model are those of the splits that its trees use.
+        "features_info" when Key(path, 1) == "float_features" && Key(path, 3) == "borders" =>
+            new Rule(new Position(Stage.Quantization, AfterTrees: true)),
+        "features_info" when Key(path, 1) == "ctrs" => new Rule(new Position(Stage.Ctr, AfterTrees: true)),
         "features_info" => new Rule(new Position(Stage.Quantization)),
-        "ctr_data" => new Rule(new Position(Stage.Ctr)),
+        "ctr_data" => new Rule(new Position(Stage.Ctr, AfterTrees: true)),
         "scale_and_bias" => new Rule(new Position(Stage.LeafEstimation), Tolerant: true),
         "model_info" when Key(path, 1) == "training" => new Rule(
             new Position(Stage.Metric),
@@ -103,6 +107,12 @@ internal static class ArtifactRules
         }
 
         var iteration = path[1].Index + 1;
+        if (Key(path, 2) == "splits" && Key(path, 4) == "split_index")
+        {
+            // The number in the list of the used borders, derived from all the splits.
+            return new Rule(new Position(Stage.Split, AfterTrees: true));
+        }
+
         return Key(path, 2) switch
         {
             "splits" => new Rule(new Position(Stage.Split, iteration, path.Count > 3 ? path[3].Index : null)),

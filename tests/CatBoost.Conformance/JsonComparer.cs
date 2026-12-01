@@ -161,12 +161,15 @@ internal sealed class JsonComparer
             }
             else
             {
-                if (text.Length > 0)
+                if (segment.Key.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'))
                 {
-                    text.Append('.');
+                    text.Append(text.Length > 0 ? "." : string.Empty).Append(segment.Key);
                 }
-
-                text.Append(segment.Key);
+                else
+                {
+                    // A key that is not a name, such as the identifier of a CTR table, is written as text.
+                    text.Append("[\"").Append(JsonEncodedText.Encode(segment.Key, JsonValues.Relaxed)).Append("\"]");
+                }
             }
         }
 
