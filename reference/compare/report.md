@@ -8,8 +8,8 @@
 
 | | Реліз (expected) | Еталонна збірка (actual) |
 |---|---|---|
-| Походження | `catboost-linux-x86_64-1.2.10` | образ `sha256:127cc4ee14605d44c901b43fe05cf9e362800a18d62487aa8ef9955e4ccaee42` |
-| SHA-256 | `478dc57f4c19de205b19b709fd4c6af93f79753dc462b6bb49d33c920dddec75` | `07d6a18758f39dea68b4249dea99522ea53ef12c28d4123b53cce9b6386d8639` |
+| Походження | `catboost-linux-x86_64-1.2.10` | образ `sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9` |
+| SHA-256 | `478dc57f4c19de205b19b709fd4c6af93f79753dc462b6bb49d33c920dddec75` | `33d5c0420a6fb02d832f6e888f1cebb31dce86ee669bf5f108fc0e94450aa1ba` |
 | Коміт із `--version` | `b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084` | `b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084` |
 | Backends | CPU і CUDA (запуск із `--task-type CPU`) | лише CPU |
 

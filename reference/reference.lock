@@ -2,10 +2,10 @@
   "image": {
     "repository": "ghcr.io/alexanderv/catboost-reference",
     "tag": "v1.2.10",
-    "image_id": "sha256:127cc4ee14605d44c901b43fe05cf9e362800a18d62487aa8ef9955e4ccaee42",
-    "size_bytes": 3916807412,
-    "unpacked_bytes": 2583455463,
-    "no_cache_build_seconds": 1287,
+    "image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9",
+    "size_bytes": 3916810082,
+    "unpacked_bytes": 2583455140,
+    "no_cache_build_seconds": 1318,
     "published_digest": null
   },
   "description": {
@@ -13,7 +13,7 @@
       "tag": "v1.2.10",
       "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
       "binary_reported_commit": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-      "binary_sha256": "07d6a18758f39dea68b4249dea99522ea53ef12c28d4123b53cce9b6386d8639"
+      "binary_sha256": "33d5c0420a6fb02d832f6e888f1cebb31dce86ee669bf5f108fc0e94450aa1ba"
     },
     "configuration": {
       "target": "catboost",
@@ -146,9 +146,9 @@
       "method": "cgroup v2 of each build step: memory.peak (page cache included); anon from memory.stat and memory.swap.current sampled every second",
       "jobs": 8,
       "configure": {
-        "seconds": 76,
-        "peak_cgroup_bytes": 731086848,
-        "peak_anon_bytes_sampled": 283578368,
+        "seconds": 78,
+        "peak_cgroup_bytes": 741974016,
+        "peak_anon_bytes_sampled": 288411648,
         "peak_swap_bytes_sampled": 0,
         "oom_kills": 0,
         "host_cpus": 8,
@@ -156,10 +156,10 @@
         "host_swap_bytes": 4294967296
       },
       "compile": {
-        "seconds": 990,
-        "peak_cgroup_bytes": 4033171456,
-        "peak_anon_bytes_sampled": 3492417536,
-        "peak_swap_bytes_sampled": 0,
+        "seconds": 1006,
+        "peak_cgroup_bytes": 3957379072,
+        "peak_anon_bytes_sampled": 3545157632,
+        "peak_swap_bytes_sampled": 4939776,
         "oom_kills": 0,
         "host_cpus": 8,
         "host_memory_bytes": 16540344320,
@@ -171,7 +171,7 @@
     "release_asset": "catboost-linux-x86_64-1.2.10",
     "release_asset_sha256": "478dc57f4c19de205b19b709fd4c6af93f79753dc462b6bb49d33c920dddec75",
     "result": "match",
-    "compared_image_id": "sha256:127cc4ee14605d44c901b43fe05cf9e362800a18d62487aa8ef9955e4ccaee42",
+    "compared_image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9",
     "report": "reference/compare/report.md",
     "cases": 5,
     "values_compared": 24309,

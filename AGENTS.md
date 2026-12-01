@@ -25,7 +25,7 @@
 ## Запуск і перевірка
 
 - TODO (S0): команди build, test і conformance для .NET; .NET SDK 10.0.404 у `global.json`. Доки команди немає, не вигадуй її.
-- Еталон (деталі в `reference/README.md`): `reference/build.sh` збирає образ `catboost-reference:v1.2.10` (з порожнім кешем близько 21 хв), `reference/verify.sh` звіряє його з `reference/reference.lock`, `reference/compare.sh` звіряє з CLI релізу, тести звірки: `python3 -m unittest discover reference/compare`. `reference.lock` і `compare/report.md` пишуть скрипти; вручну агент записує лише `image.published_digest`.
+- Еталон (деталі в `reference/README.md`): `reference/build.sh` збирає образ `catboost-reference:v1.2.10` (з порожнім кешем близько 22 хв), `reference/verify.sh` звіряє його з `reference/reference.lock`, `reference/compare.sh` звіряє з CLI релізу, тести звірки: `python3 -m unittest discover reference/compare`. `reference.lock` і `compare/report.md` пишуть скрипти; вручну агент записує лише `image.published_digest`.
 - Upstream-код на зафіксованому коміті лежить в образі: `/opt/catboost-reference/src` (дерево збірки поряд у `build`). Копія на хост, у порожній каталог поза репозиторієм: `docker run --rm catboost-reference:v1.2.10 tar -C /opt/catboost-reference/src -cf - . | tar -C <каталог> -xf -`.
 - Пам'яті 16 ГБ для збірки еталона вистачає (пік близько 4 ГБ при 8 компіляціях).
 - Образ у `ghcr.io` публікує лише власник продукту з Windows (`reference/publish.sh`); `docker login` не виконуй.

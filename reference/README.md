@@ -115,10 +115,10 @@ reference/verify.sh --image ghcr.io/alexanderv/catboost-reference@sha256:<digest
 
 | Крок | Час | Пік пам'яті cgroup (з page cache) | Пік anon (вибірка) | Swap | OOM |
 |---|---|---|---|---|---|
-| configure (разом із залежностями Conan) | 76 с | 0,73 ГБ | 0,28 ГБ | 0 | 0 |
-| compile (`ninja catboost`) | 990 с | 4,03 ГБ | 3,49 ГБ | 0 | 0 |
+| configure (разом із залежностями Conan) | 78 с | 0,74 ГБ | 0,29 ГБ | 0 | 0 |
+| compile (`ninja catboost`) | 1006 с | 3,96 ГБ | 3,55 ГБ | 4,9 МБ | 0 |
 
-Уся `docker build` тривала 1287 с (близько 21 хв; базовий образ уже був завантажений). Образ займає 3,9 ГБ диска (стиснений вміст 1,1 ГБ). Вимір стосується лише CLI без CUDA, а не інших компонентів upstream.
+Уся `docker build` тривала 1318 с (близько 22 хв; базовий образ уже був завантажений). Образ займає 3,9 ГБ диска (стиснений вміст 1,1 ГБ). Вимір стосується лише CLI без CUDA, а не інших компонентів upstream.
 
 Метод: `image/measure.sh` у cgroup v2 кроку збірки читає `memory.peak` (максимум, який фіксує ядро) і щосекунди бере `anon` з `memory.stat` та `memory.swap.current`. Актуальні значення лежать у `reference.lock`.
 
