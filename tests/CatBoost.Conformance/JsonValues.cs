@@ -15,6 +15,10 @@ internal static class JsonValues
 
     private static readonly string[] Literals = ["NaN", "Infinity", "-Infinity"];
 
+    // Keeps quotes and non-ASCII text as they are, so a compact value reads like the file.
+    public static readonly System.Text.Encodings.Web.JavaScriptEncoder Relaxed =
+        System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+
     private static readonly JsonDocumentOptions Options = new() { AllowDuplicateProperties = false };
 
     /// <summary>Parses a JSON text; repeated keys are an error.</summary>
@@ -84,7 +88,27 @@ internal static class JsonValues
             return element.GetString()![1..];
         }
 
-        return Divergence.Shorten(element.GetRawText());
+        return Divergence.Shorten(element.ValueKind is JsonValueKind.Object or JsonValueKind.Array
+            ? Compact(element)
+            : element.GetRawText());
+    }
+
+    /// <summary>An object or array on one line, without the line breaks and indentation of the file.</summary>
+    private static string Compact(JsonElement element)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = Relaxed }))
+        {
+            element.WriteTo(writer);
+        }
+
+        var text = Encoding.UTF8.GetString(stream.ToArray());
+        foreach (var literal in Literals)
+        {
+            text = text.Replace($"\"\\u0001{literal}\"", literal, StringComparison.Ordinal);
+        }
+
+        return text;
     }
 
     private static string QuoteLiterals(string text)

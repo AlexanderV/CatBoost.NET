@@ -22,6 +22,17 @@
       "date": "2026-12-01",
       "status": "open",
       "resolution": null
+    },
+    {
+      "id": "FND-003",
+      "unit": "GATE-CONFORMANCE-001",
+      "title": "Run_EquivalentChoiceWithTheDerivedFieldsOfTheModel_IsMarked(true) asserts a split_index divergence that a consistent result cannot have",
+      "description": "For oneCandidate = true the test moves split 0 of tree 0 to float feature 7 with border 0.95645833 and rebuilds the model with ConsistentModel, then requires a model.json divergence at stage split without an iteration whose path ends with .split_index. Feature 7 has exactly one border in higgs-rmse-dump (1.2186777591705322), so the rebuilt list still has one element and split_index stays 2: the reference and the result have the same split_index and the comparison correctly reports none. The other assertions of the case pass (stage and iteration of the first divergence, the border divergences, the mark). The assertion needs another distorted split (one whose feature has several borders, or a change of the order inside a list), which only a test session may write.",
+      "source": null,
+      "upstream_test_id": null,
+      "date": "2026-12-01",
+      "status": "open",
+      "resolution": null
     }
   ]
 }
