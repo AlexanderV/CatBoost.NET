@@ -2,7 +2,7 @@
 
 - **ID:** GATE-CONFORMANCE-001
 - **Title:** Conformance command: comparison of C# results with the golden fixtures by AD-22
-- **Status:** Red
+- **Status:** Green
 - **Last updated:** 2026-12-01
 
 ## 1. Sources
@@ -168,6 +168,11 @@ Observed 2026-12-01: 263 tests, 32 failed, 231 passed, 0 skipped.
 - T51, all 5 cases, passed: that behaviour already works and guards the narrowing of the mark.
 - The 226 tests of the first red run passed.
 
+### Green run
+
+Observed 2026-12-01 at fe0338ae22a3c6b6702611d6f19c02c592aeeabe: `dotnet build CatBoost.sln` (0 warnings,
+0 errors), then `dotnet test CatBoost.sln`: 263 tests, 263 passed, 0 failed, 0 skipped.
+
 ## 8. Assumptions and open questions
 
 Findings about wrong tests or sources go to `registry/findings.json`.
@@ -191,6 +196,6 @@ Readings chosen where the contract is silent or ambiguous:
 
 Not covered:
 
-- `--out` through a symbolic link, also with `..` in its target, and a result file that is a link to nowhere: creating a link needs elevated rights on Windows.
+- `--out` through a symbolic link, also with `..` in its target, and a result file that is a link to nowhere: creating a link needs elevated rights on Windows. The implementation session checked by hand on a temporary copy, not by a test: an `--out` symbolic link whose target has `..` is refused with exit 2, and a dangling symbolic link among the results gives exit 1 with `<unreadable>`.
 - The console entry point (search for CatBoost.sln) and the length at which long values are truncated.
 - Acceptance criterion "AGENTS.md names the command": documentation, not a test.
