@@ -93,7 +93,27 @@
  
  #include <catboost/libs/helpers/exception.h>
  #include <catboost/libs/helpers/memory_utils.h>
-@@ -192,6 +194,7 @@
+@@ -144,12 +146,14 @@
+ 
+         auto objectsPermutation = CreateOrderByKey<ui32>(*learnData->ObjectsData->GetTimestamp());
+ 
++        auto objectsGroupingSubset = GetSubset(
++            objectsGrouping,
++            TArraySubsetIndexing<ui32>(std::move(objectsPermutation)),
++            EObjectsOrder::Ordered
++        );
++        NReferenceDump::OnLearnShuffle(objectsGroupingSubset.GetObjectsIndexing());
+         return learnData->GetSubset(
+-            GetSubset(
+-                objectsGrouping,
+-                TArraySubsetIndexing<ui32>(std::move(objectsPermutation)),
+-                EObjectsOrder::Ordered
+-            ),
++            objectsGroupingSubset,
+             ParseMemorySizeDescription(catBoostOptions.SystemOptions->CpuUsedRamLimit.Get()),
+             localExecutor
+         );
+@@ -192,6 +196,7 @@
          catBoostOptions
      )) {
          auto objectsGroupingSubset = NCB::Shuffle(learnData->ObjectsGrouping, 1, rand);
@@ -124,7 +144,7 @@
                  subcandidateInfo.BestScore = std::move(randomScore);
 --- /dev/null
 +++ b/catboost/private/libs/algo/reference_dump.h
-@@ -0,0 +1,880 @@
+@@ -0,0 +1,885 @@
 +#pragma once
 +
 +// Added by CatBoost.NET: reference dump instrumentation (not part of upstream CatBoost).
@@ -790,7 +810,7 @@
 +        return NDetail::DumpPath().Defined();
 +    }
 +
-+    // Keeps the order of the shuffled learn objects for the header.
++    // Keeps the order of the learn objects, shuffled or sorted by timestamp, for the header.
 +    inline void OnLearnShuffle(const NCB::TArraySubsetIndexing<ui32>& indexing) {
 +        if (!Dumping() && !NDetail::StatePath()) {
 +            return;
@@ -898,6 +918,11 @@
 +        }
 +        TProcess& process = Process();
 +        process.FlushSplit();
++
++        // With no scored bin at all SelectBestCandidate still returns a candidate: nothing is chosen.
++        if (chosen && chosen->BestBinId < 0) {
++            chosen = nullptr;
++        }
 +
 +        const auto& ctx = *process.Ctx;
 +        const ui32 oneHotMaxSize = ctx.Params.CatFeatureParams->OneHotMaxSize;

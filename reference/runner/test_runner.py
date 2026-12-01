@@ -641,6 +641,15 @@ class DumpTests(DumpTestCase):
 
         self.assertEqual((0, f"{dumped}\n"), (status, self.printed))
 
+    def test_dump_all_rejects_a_case_without_iterations_before_anything_runs(self):
+        del self.description["dump"]
+        del self.description["parameters"]["fit"]["iterations"]
+
+        status = self.main("dumped", "--dump-all", self.case())
+
+        self.assertEqual((2, ""), (status, self.printed))
+        self.assertIn("case.json: a dump needs the integer parameter 'iterations'", self.errors)
+
     def test_a_dump_needs_a_flag_a_success_and_a_number_of_iterations(self):
         for change, message in (({"dump": 1}, "dump must be true or false"),
                                 ({"expected": {"outcome": "error"}}, "a dump needs expected.outcome success"),

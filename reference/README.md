@@ -156,7 +156,7 @@ docker run --rm --volume "$PWD:/work" catboost-reference:v1.2.10 catboost fit ..
 | `features_checksum`, `fold_creation_params_checksum` | контрольні суми даних і фолдів |
 | `iterations`, `approx_dimension`, `exp_approx` | `exp_approx = true`: approx фолдів зберігаються як `exp(approx)` |
 | `learn_objects`, `test_objects` | кількість об'єктів |
-| `learn_shuffle` | якщо upstream перемішав learn: для i-го об'єкта навчання його номер у файлі; інакше `null` |
+| `learn_shuffle` | якщо upstream перемішав learn або впорядкував його за timestamp: для i-го об'єкта навчання його номер у файлі; інакше `null` |
 | `folds[]`, `averaging_fold` | `permutation` (номери об'єктів навчання в порядку фолду) та `body_tail[]` (`body_finish`, `tail_finish`) |
 | `rng`, `starting_approx`, `approx` | початковий стан, формат як в `iteration` |
 
@@ -249,6 +249,7 @@ ninja -C /opt/catboost-reference/build catboost
 ```bash
 docker pull ghcr.io/alexanderv/catboost-reference@sha256:<digest із lock>
 reference/verify.sh --image ghcr.io/alexanderv/catboost-reference@sha256:<digest із lock>
+docker pull ghcr.io/alexanderv/catboost-reference@sha256:<instrumented digest із lock>
 reference/verify.sh --instrumented --image ghcr.io/alexanderv/catboost-reference@sha256:<instrumented digest із lock>
 ```
 

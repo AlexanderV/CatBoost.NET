@@ -163,7 +163,10 @@ def _require_dumpable(description):
 
 def _wants_dump(description, dump_all):
     """`dump_all` dumps every description that is expected to succeed."""
-    return description.get("dump", False) or (dump_all and description["expected"]["outcome"] == "success")
+    wanted = description.get("dump", False) or (dump_all and description["expected"]["outcome"] == "success")
+    if wanted:
+        _require_dumpable(description)
+    return wanted
 
 
 def load_cases(paths, data):
@@ -602,9 +605,10 @@ def dumped(paths, dump_all=False):
         try:
             with open(path, encoding="utf-8") as stream:
                 description = validate_description(json.load(stream, object_pairs_hook=_unique_keys))
+            wanted = _wants_dump(description, dump_all)
         except (InputError, OSError, ValueError) as error:
             raise InputError(f"{os.path.basename(path)}: {error}") from error
-        if _wants_dump(description, dump_all):
+        if wanted:
             print(path)
 
 
