@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "packages": [
+    {
+      "ecosystem": "nuget",
+      "name": "AwesomeAssertions",
+      "version": "9.6.0",
+      "license": "Apache-2.0",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "CycleDetection",
+      "version": "2.0.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "JetBrains.Annotations",
+      "version": "2026.2.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.ApplicationInsights",
+      "version": "2.23.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.CodeAnalysis.BannedApiAnalyzers",
+      "version": "5.6.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.CodeCoverage",
+      "version": "18.12.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Extensions.DependencyModel",
+      "version": "8.0.2",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.NET.ILLink.Tasks",
+      "version": "10.0.15",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.NET.Test.Sdk",
+      "version": "18.12.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Testing.Extensions.Telemetry",
+      "version": "2.4.1",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Testing.Extensions.TrxReport.Abstractions",
+      "version": "2.4.1",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Testing.Extensions.VSTestBridge",
+      "version": "2.4.1",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Testing.Platform",
+      "version": "2.4.1",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.Testing.Platform.MSBuild",
+      "version": "2.4.1",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.TestPlatform.AdapterUtilities",
+      "version": "18.10.1",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.TestPlatform.ObjectModel",
+      "version": "18.12.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Microsoft.TestPlatform.TestHost",
+      "version": "18.12.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Mono.Cecil",
+      "version": "0.11.6",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "Newtonsoft.Json",
+      "version": "13.0.4",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "NUnit",
+      "version": "5.0.0",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "NUnit3TestAdapter",
+      "version": "6.3.1",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "SonarAnalyzer.CSharp",
+      "version": "10.37.0.15768",
+      "license": "LicenseRef-SonarSource-SALv1",
+      "evidence": "licenses/LICENSE.txt inside the package: SONAR Source-Available License v1.0",
+      "approval": {
+        "by": "product owner",
+        "date": "2026-11-30",
+        "scope": "tool",
+        "reason": "Approved exception for a build tool; it must not be part of anything that ships"
+      }
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "System.ValueTuple",
+      "version": "4.6.2",
+      "license": "MIT",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "TngTech.ArchUnitNET",
+      "version": "0.13.5",
+      "license": "Apache-2.0",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "TngTech.ArchUnitNET.NUnit",
+      "version": "0.13.5",
+      "license": "Apache-2.0",
+      "evidence": "license expression in the nuspec of the package"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-darwin-arm64",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-darwin-x64",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-linux-arm64-gnu",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-linux-arm64-musl",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-linux-x64-gnu",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json and the LICENSE file of the installed package"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-linux-x64-musl",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json and the LICENSE file of the installed package"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-windows-arm64-msvc",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jscpd-windows-x64-msvc",
+      "version": "5.4.3",
+      "license": "MIT",
+      "evidence": "license field in tests/Gates/package-lock.json"
+    },
+    {
+      "ecosystem": "dotnet-sdk",
+      "name": "dotnet-sdk",
+      "version": "10.0.404",
+      "license": "MIT",
+      "evidence": "LICENSE.txt in the root of the installed Linux x64 SDK"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<Project>
+
+  <!--
+    A project under src/ takes nothing from reference/ (AD-10): production code never sees the C++
+    reference. The check compares full paths, so indirect paths are caught as well.
+  -->
+  <Target Name="CheckNothingComesFromReference" BeforeTargets="BeforeBuild;CoreCompile" Condition="$(IsSourceProject)">
+    <PropertyGroup>
+      <_ReferenceDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)reference/'))</_ReferenceDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ProjectInput Include="@(ProjectReference);@(Reference);@(Reference->'%(HintPath)');@(Compile);@(EmbeddedResource);@(Content);@(None);@(Analyzer)" />
+      <_InputFromReference Include="@(_ProjectInput->'%(FullPath)')"
+                           Condition="$([System.String]::new('%(FullPath)').StartsWith('$(_ReferenceDirectory)', System.StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <Error Condition="'@(_InputFromReference)' != ''"
+           Code="CBN0001"
+           Text="A project under src/ must not take anything from reference/: @(_InputFromReference, ', ')" />
+  </Target>
+
+</Project>

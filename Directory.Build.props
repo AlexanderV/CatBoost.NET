@@ -8,4 +8,27 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
+  <!-- Every compiler, analyzer, NuGet and MSBuild warning fails the build, code style included. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!-- Projects under src/ are production code. All but the integrations are trim and AOT safe (AD-11). -->
+  <PropertyGroup>
+    <IsSourceProject>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)/').Replace('\', '/').StartsWith('src/'))</IsSourceProject>
+    <IsAotCompatible Condition="$(IsSourceProject) And '$(MSBuildProjectName)' != 'CatBoost.ML'">true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- Analyzers never ship: PrivateAssets="all" keeps them out of every package. -->
+  <ItemGroup>
+    <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(IsSourceProject)">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/BannedSymbols.txt" />
+  </ItemGroup>
+
 </Project>

@@ -2,5 +2,8 @@ namespace CatBoost.Cli;
 
 internal static class Program
 {
-    private static int Main() => 0;
+    private static void Main()
+    {
+        // The command line interface has no commands yet.
+    }
 }

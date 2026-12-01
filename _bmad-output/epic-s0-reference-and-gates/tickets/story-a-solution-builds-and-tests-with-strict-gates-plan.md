@@ -61,15 +61,15 @@ context:
 
 **Execution:** гілка `story/s0-4-solution-gates` від `master`; порядок: каркас, тестова сесія, реалізація гейтів.
 
-- [ ] `global.json`, `CatBoost.sln`, `Directory.Build.props`, `Directory.Packages.props` -- закріплений SDK, `net10.0`, спільні властивості, всі версії Stack, `packages.lock.json` -- каркас
-- [ ] `src/CatBoost.{Core,Data,Features,Model,Metrics,Inference,Training,Training.Cpu,Analysis,Cli,ML}/`, `src/CatBoost/` -- порожні проєкти з `ProjectReference` лише за діаграмою; `Cli` з мінімальним `Main` -- Structural seed
-- [ ] `tests/CatBoost.Tests/`, `tests/CatBoost.Conformance/`, `benchmarks/CatBoost.Benchmarks/` -- тестовий проєкт (NUnit, AwesomeAssertions, ArchUnitNET) і два порожні без тестового SDK -- місце для story 6 та S2
-- [ ] Окрема тестова сесія: `tests/TestSpecs/{ARCH,GATE}-*.md`, `tests/CatBoost.Tests/Architecture/*.cs`, `tests/Gates/test_*.py` -- тести напрямку шарів і самотести кожного рядка матриці на тимчасовій копії репозиторію; закомічені червоними, реалізація їх не змінює -- AD-18
-- [ ] `.editorconfig`, `Directory.Build.props`, `Directory.Build.targets`, `src/BannedSymbols.txt` -- аналізатори, severity, банінг `System.Random`, `DllImport`, `LibraryImport`, `NativeLibrary`; помилка build на посилання з `src/` у `reference/` -- Req 2, 3
-- [ ] `tests/Gates/check_duplicates.py`, `tests/Gates/package.json`, `tests/Gates/package-lock.json` -- `jscpd` по `src/` без `bin/` та `obj/`; каркас без коду проходить -- Req 4
-- [ ] `tests/Gates/check_licenses.py`, `registry/licenses.json` -- усі NuGet (зокрема транзитивні) та інші закріплені інструменти; «постачається» визначається з графа залежностей `src/`; поле погодження власника -- Req 5
-- [ ] `tests/TestSpecs/_template.md`, `registry/README.md`, `registry/{findings,limitations,exceptions}.json` -- шаблон; схема `AREA-NAME-NNN` з полями C++ джерела (`path` на зафіксованому SHA) та upstream test ID; порожні реєстри з описом полів -- Req 6
-- [ ] `AGENTS.md`, `README.md` -- команди build, test, гейтів; прибрати «коду ще немає» -- Req 6
+- [x] `global.json`, `CatBoost.sln`, `Directory.Build.props`, `Directory.Packages.props` -- закріплений SDK, `net10.0`, спільні властивості, всі версії Stack, `packages.lock.json` -- каркас
+- [x] `src/CatBoost.{Core,Data,Features,Model,Metrics,Inference,Training,Training.Cpu,Analysis,Cli,ML}/`, `src/CatBoost/` -- порожні проєкти з `ProjectReference` лише за діаграмою; `Cli` з мінімальним `Main` -- Structural seed
+- [x] `tests/CatBoost.Tests/`, `tests/CatBoost.Conformance/`, `benchmarks/CatBoost.Benchmarks/` -- тестовий проєкт (NUnit, AwesomeAssertions, ArchUnitNET) і два порожні без тестового SDK -- місце для story 6 та S2
+- [x] Окрема тестова сесія: `tests/TestSpecs/{ARCH,GATE}-*.md`, `tests/CatBoost.Tests/Architecture/*.cs`, `tests/Gates/test_*.py` -- тести напрямку шарів і самотести кожного рядка матриці на тимчасовій копії репозиторію; закомічені червоними, реалізація їх не змінює -- AD-18
+- [x] `.editorconfig`, `Directory.Build.props`, `Directory.Build.targets`, `src/BannedSymbols.txt` -- аналізатори, severity, банінг `System.Random`, `DllImport`, `LibraryImport`, `NativeLibrary`; помилка build на посилання з `src/` у `reference/` -- Req 2, 3
+- [x] `tests/Gates/check_duplicates.py`, `tests/Gates/package.json`, `tests/Gates/package-lock.json` -- `jscpd` по `src/` без `bin/` та `obj/`; каркас без коду проходить -- Req 4
+- [x] `tests/Gates/check_licenses.py`, `registry/licenses.json` -- усі NuGet (зокрема транзитивні) та інші закріплені інструменти; «постачається» визначається з графа залежностей `src/`; поле погодження власника -- Req 5
+- [x] `tests/TestSpecs/_template.md`, `registry/README.md`, `registry/{findings,limitations,exceptions}.json` -- шаблон; схема `AREA-NAME-NNN` з полями C++ джерела (`path` на зафіксованому SHA) та upstream test ID; порожні реєстри з описом полів -- Req 6
+- [x] `AGENTS.md`, `README.md` -- команди build, test, гейтів; прибрати «коду ще немає» -- Req 6
 
 **Acceptance Criteria:**
 - Given чистий клон на Linux, when виконано команди build і test з `AGENTS.md`, then обидві exit 0 з 0 warnings
@@ -77,6 +77,11 @@ context:
 - Given новий агент, when читає `AGENTS.md`, then знаходить команди, шаблон TestSpec, схему ID та реєстри
 
 ## Implementation Notes
+
+- Увімкнено `CentralPackageTransitivePinningEnabled`: без нього `ArchUnitNET.NUnit` у проєкті `src/` тягнув би NUnit 3.13.2 з неперевіреними залежностями.
+- `jscpd` запускається в режимі `weak` (коментарі не порівнюються) на копії `*.cs` у тимчасовому каталозі.
+- `dotnet-stryker` закріплений лише як `PackageVersion`, без `.config/dotnet-tools.json`: самотест T10 GATE-LICENSE-001 очікує, що запису про ліцензію ще немає (`registry/findings.json`, `FND-001`).
+- `Program.Main` став `void` з коментарем: попередній варіант порушував S3400.
 
 ## Plan Change Log
 
