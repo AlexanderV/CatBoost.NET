@@ -3,14 +3,14 @@ title: 'A solution builds and tests with strict gates'
 type: feature
 ticket: '4'
 created: '2026-12-01'
-status: in-progress
+status: built
 baseline_revision: '3e071c1e4e895376b04b1b3c861e5e8e5bb993c8'
 route: 'full'
 route_source: 'auto'
 risk: 'medium'
-review: ''
-review_source: ''
-lenses_ran: []
+review: 'quick'
+review_source: 'pinned'
+lenses_ran: ['quick']
 review_loop_iteration: 0
 context:
   - '{project-root}/_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md'
@@ -86,6 +86,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+Прохід 1 (quick): medium 2, low 1, false 0, maybe-false 0. Спершу тестова сесія додала тести (`9d0f70c`), потім реалізація виправила (`8bd8401`).
+
+| Знахідка | Вердикт | Маршрут | Доказ і дія |
+|---|---|---|---|
+| Маркери `jscpd:ignore-start/end` у `src/` ховають клон | medium | patch | Відтворено: з маркерами exit 0, без них exit 1. Маркери знешкоджуються в копії, що сканується; червоний тест позеленів |
+| Режим `weak`, `--max-size` та ізоляція від конфігурації не мають тестів | low | patch | У GATE-DUPLICATE-001 таких випадків не було; тестова сесія додала T22–T26 |
+| `CBN0001` не перевіряє `AdditionalFiles`; `Import` з `reference/` також не ловиться | medium | patch (`AdditionalFiles`); `Import` відхилено | Відтворено: build проходив без попереджень; елемент додано. `Import` (low): малоймовірний, а перевірка імпортів потребує окремої складнішої логіки |
 
 ## Design Notes
 
