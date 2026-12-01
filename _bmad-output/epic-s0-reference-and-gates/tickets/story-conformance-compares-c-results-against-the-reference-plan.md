@@ -3,15 +3,15 @@ title: 'Conformance compares C# results against the reference'
 type: feature
 ticket: '6'
 created: '2026-12-01'
-status: in-progress
+status: in-review
 baseline_revision: 'b1b327460733cf7d6dc129e3c08dcd31fc6fd0db'
 route: 'full'
 route_source: 'auto'
 risk: 'high'
-review: ''
-review_source: ''
-lenses_ran: []
-review_loop_iteration: 0
+review: 'quick'
+review_source: 'pinned'
+lenses_ran: ['quick']
+review_loop_iteration: 1
 context:
   - '{project-root}/_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md'
   - '{project-root}/reference/README.md'
@@ -30,7 +30,7 @@ context:
 **Always:**
 - Відносний допуск 1e-9 (`atol` = 0) заданий однією константою; ні опис, ні аргументи, ні API порівняння його не приймають.
 - З допуском лише те, що називає AD-22 (оцінки сплітів, approx, значення листків, `scale_and_bias`, прогнози, ймовірності, метрики); NaN та ±Inf збігаються за видом. Усе інше, зокрема невідоме поле, точно: жодна частина артефакту не лишається непорівняною.
-- Перша розбіжність (рішення власника продукту, 2026-12-01): спершу ітерація, потім стадія §6.2. Спільне для моделі (preprocessing, quantization, CTR) іде перед ітераціями; далі для кожного дерева split, leaf estimation, tree; прогнози й метрики після всіх дерев.
+- Перша розбіжність (рішення власника продукту, 2026-12-01): спершу ітерація, потім стадія §6.2. Спільне для моделі (preprocessing, решта quantization) іде перед ітераціями; далі для кожного дерева split, leaf estimation, tree. Поля `model.json`, що походять із вжитих сплітів (`borders` у `features_info`, `features_info.ctrs`, `ctr_data`, `split_index`), порівнюються точно, але впорядковуються після всіх дерев і перед прогнозами; прогнози й метрики останні (рішення власника продукту, 2026-12-01, за review).
 - Перевірка без даних, некоректний опис чи fixture, що не збігається з маніфестом, дають помилку, а не успіх.
 - Контракт, потім червоні тести й TestSpec в окремій сесії, потім реалізація (AD-18); коментарі, повідомлення та TestSpec англійською.
 
@@ -90,10 +90,19 @@ context:
 
 ## Review Triage Log
 
+Прохід 1 (quick, 2026-12-01): high 2, medium 0, low 1, false 1, maybe-false 0.
+
+| # | Знахідка | Вердикт | Маршрут | Доказ і дія |
+|---|---|---|---|---|
+| 1 | Справді інший спліт названо стадією `quantization` чи `ctr` | high | intent_gap (разом з 2) | Відтворено на `higgs-rmse`: інший border в останньому дереві разом із `features_info` дає `failed at quantization`. `model.json` містить лише вжиті borders (111 з 111). Чекає рішення власника: заморожене правило ставить quantization і CTR перед ітераціями |
+| 2 | `exception_candidate` губиться, коли `model.json` результатів узгоджений з дампом | high | intent_gap (разом з 1) | За кодом `EquivalentChoice.Precedes`: будь-яка раніша позиція знімає позначку, а похідні `features_info`, `ctr_data`, `split_index` мають ранні позиції. Окремим запуском не відтворено |
+| 3 | Рядок розбіжності займає кілька рядків | low | patch, відкладено до рішення | Відтворено: `float_features` замінений числом друкує багаторядковий JSON; `JsonValues.Text` повертає сирий текст |
+| 4 | TestSpec змінено після реалізації | false | rejected | Коміт `03b404a` зробила друга тестова сесія (транскрипт), яка не читала `.cs` у `tests/CatBoost.Conformance/` |
+
 ## Design Notes
 
 - Команда: `dotnet run --project tests/CatBoost.Conformance -- [--results <dir>] [--out <dir>] [<case>…]`; `<dir>/<case>/` має ту саму розкладку, що fixtures без маніфесту. Консольний застосунок, а не NUnit-проєкт: приймає каталог результатів, а в S1 викликатиме C#-рушій.
-- Стадії: borders і `features_info` це quantization; `ctr_data` CTR; кандидати й спліти split; `leaf_values`, `leaf_weights`, `scale_and_bias` leaf estimation; кількість і форма дерев, листки об'єктів, стан дампа tree; `predictions.tsv` prediction; `model_info.training` metric; `model_info.params` і `error.json` preprocessing.
+- Стадії: `features_info` (крім похідних `borders` і `ctrs`) це quantization; похідні поля після всіх дерев; `ctr_data` CTR; кандидати й спліти split; `leaf_values`, `leaf_weights`, `scale_and_bias` leaf estimation; кількість і форма дерев, листки об'єктів, стан дампа tree; `predictions.tsv` prediction; `model_info.training` metric; `model_info.params` і `error.json` preprocessing.
 - Рівнозначність: між кандидатами порівнюється `gain` найкращих бінів, у межах кандидата розіграна оцінка біна. Без дампа позначки немає, випадок просто падає.
 
 ## Verification

@@ -80,7 +80,7 @@ dotnet run --project tests/CatBoost.Conformance -- [--results <каталог>] 
 | `iteration` | номер ітерації з 1 (дерево 0 це ітерація 1) або `null` |
 | `file` | назва файлу артефакту |
 | `path` | місце у файлі (нижче); порожній рядок означає весь файл |
-| `expected`, `actual` | текст значення як у файлі (JSON-рядок у лапках, довгий обрізаний). Для відсутнього з одного боку елемента `<present>` і `<absent>`; для різної довжини числа елементів |
+| `expected`, `actual` | текст значення як у файлі, але в одному рядку: об'єкт чи масив JSON записується компактно, без переносів і відступів (JSON-рядок у лапках, довгий обрізаний). Для відсутнього з одного боку елемента `<present>` і `<absent>`; для різної довжини числа елементів |
 | `absolute_error`, `relative_error`, `ulp_error` | похибки числа поза допуском; інакше `null` |
 
 Шляхи (індекси з 0): у JSON `oblivious_trees[0].splits[1].border`, `scale_and_bias[1][0]`, `model_info.training.metrics.learn_metrics_history[0].RMSE`; у TSV `<колонка>[<рядок даних>]`, наприклад `RawFormulaVal[5]` чи `Tree=2[0]`, а також `header` і `rows (length)`; у дампі `header.rng.seed1`, `split[iteration=1,depth=0].candidates[0].best.gain`, `iteration[2].leaf_values[0][3]` (`iteration=1` та `iteration[2]` це номери ітерацій з 1, а не індекси). Різна довжина масиву: шлях із суфіксом ` (length)`, наприклад `oblivious_trees (length)`.
@@ -102,9 +102,10 @@ dotnet run --project tests/CatBoost.Conformance -- [--results <каталог>] 
 | Артефакт | З допуском | Стадія |
 |---|---|---|
 | `error.json` | нічого | `preprocessing` |
-| `model.json`: `features_info` | нічого | `quantization` |
-| `model.json`: `ctr_data` | нічого | `ctr` |
-| `model.json`: `oblivious_trees[i].splits[j]` | нічого | `split`, ітерація `i+1` |
+| `model.json`: `features_info`, крім похідних полів нижче | нічого | `quantization` |
+| `model.json`: похідні від вжитих сплітів: `features_info.float_features[f].borders`, `features_info.ctrs`, `ctr_data` | нічого | `quantization` (borders), `ctr` (`ctrs`, `ctr_data`); без ітерації, після всіх дерев (нижче) |
+| `model.json`: `oblivious_trees[i].splits[j].split_index` (номер у списку вжитих borders) | нічого | `split`, без ітерації, після всіх дерев (нижче) |
+| `model.json`: решта `oblivious_trees[i].splits[j]` | нічого | `split`, ітерація `i+1` |
 | `model.json`: `oblivious_trees[i].leaf_values` | значення | `leaf_estimation`, ітерація `i+1` |
 | `model.json`: `oblivious_trees[i].leaf_weights` | нічого | `leaf_estimation`, ітерація `i+1` |
 | `model.json`: кількість дерев; довжини `splits`, `leaf_values`, `leaf_weights` дерева; інші поля дерева | нічого | `tree`; ітерація першого дерева, якого бракує чи яке зайве, або дерева з іншою формою |
@@ -125,9 +126,11 @@ dotnet run --project tests/CatBoost.Conformance -- [--results <каталог>] 
 
 Спершу ітерація, потім стадія §6.2 (рішення власника продукту, 2026-12-01):
 
-1. спільне для моделі: `preprocessing`, `quantization`, `ctr`;
+1. спільне для моделі: `preprocessing` і решта `quantization` (зокрема `features_checksum` дампа);
 2. для кожної ітерації по черзі: `split`, `leaf_estimation`, `tree`;
-3. після всіх дерев: розбіжності `leaf_estimation` та `tree` без ітерації, `prediction`, `metric`.
+3. після всіх дерев, у такому порядку: похідні поля `model.json` (`borders`, `features_info.ctrs`, `ctr_data`, `split_index`) за стадіями `quantization`, `ctr`, `split`; далі розбіжності `leaf_estimation` та `tree` без ітерації, `prediction`, `metric`.
+
+Похідні поля є наслідком вибраних сплітів: `model.json` еталона містить лише вжиті borders і CTR. Тому інший спліт, який змінює їх, називається розбіжністю `split` своєї ітерації, а не `quantization` чи `ctr`. Самі похідні поля порівнюються так само точно, і розбіжність лише в них теж падає.
 
 У межах однієї ітерації та стадії спершу записи дампа (за глибиною), потім `model.json`, `leaf_indexes.tsv`. Стадії gradient/histogram еталон у S0 окремо не віддає.
 
