@@ -76,3 +76,4 @@ CI додає conformance, перегенерацію fixtures і перевір
 - Крок людини: власник продукту (обліковий запис з правами адміністратора) вмикає обов'язкові перевірки та погоджує захищені зміни.
 - Перевірка понад критерії (високий ризик): окрема сесія пробує обійти гейти способами поза переліком.
 - From story 2: reference/run.sh requires the local image .Id to equal reference.lock image.image_id (a pull by digest on a classic Docker store would be refused); run.sh --image <ref> only compares with committed fixtures and writes nothing.
+- Story 3: reference/run.sh without arguments needs both images; CI pulls the instrumented one by instrumented.instrumented_published_digest from reference/reference.lock.

@@ -1,0 +1,1012 @@
+--- a/catboost/libs/train_lib/train_model.cpp
++++ b/catboost/libs/train_lib/train_model.cpp
+@@ -1,3 +1,4 @@
++// Modified by CatBoost.NET: reference dump instrumentation (reference_dump.h).
+ #include "train_model.h"
+ #include "options_helper.h"
+ #include "cross_validation.h"
+@@ -10,6 +11,7 @@
+ #include <catboost/private/libs/algo/helpers.h>
+ #include <catboost/private/libs/algo/learn_context.h>
+ #include <catboost/private/libs/algo/preprocess.h>
++#include <catboost/private/libs/algo/reference_dump.h>
+ #include <catboost/private/libs/algo/train.h>
+ #include <catboost/private/libs/algo/tree_print.h>
+ #include <catboost/libs/data/feature_names_converter.h>
+@@ -407,6 +409,8 @@
+             ctx);
+     }
+ 
++    NReferenceDump::OnTrainStart(data, progressLoaded, ctx);
++
+     if (continueTraining) {
+         InitializeSamplingStructures(data, ctx);
+     }
+@@ -482,6 +486,7 @@
+ 
+         const TProfileResults profileResults = profile.GetProfileResults();
+         ctx->LearnProgress->MetricsAndTimeHistory.TimeHistory.emplace_back(profileResults);
++        NReferenceDump::OnIteration(*ctx);
+ 
+         Log(
+             iter,
+--- a/catboost/private/libs/algo/greedy_tensor_search.cpp
++++ b/catboost/private/libs/algo/greedy_tensor_search.cpp
+@@ -1,3 +1,4 @@
++// Modified by CatBoost.NET: reference dump instrumentation (reference_dump.h).
+ #include "greedy_tensor_search.h"
+ 
+ #include "estimated_features.h"
+@@ -9,6 +10,7 @@
+ #include "learn_context.h"
+ #include "monotonic_constraint_utils.h"
+ #include "nonsymmetric_index_calcer.h"
++#include "reference_dump.h"
+ #include "scoring.h"
+ #include "split.h"
+ #include "tensor_search_helpers.h"
+@@ -950,15 +952,19 @@
+         for (const auto& subList : candidatesContext.CandidateList) {
+             for (const auto& candidate : subList.Candidates) {
+                 double score = candidate.BestScore.GetInstance(ctx.LearnProgress->Rand);
+-                score *= GetCatFeatureWeight(candidate, ctx, fold, maxFeatureValueCount);
++                const double instance = score;
++                const double catFeatureWeight = GetCatFeatureWeight(candidate, ctx, fold, maxFeatureValueCount);
++                score *= catFeatureWeight;
+ 
+                 double gain = score - scoreBeforeSplit;
+                 const auto bestSplit = candidate.GetBestSplit(trainingData, fold, oneHotMaxSize);
+-                gain *= GetSplitFeatureWeight(
++                const double splitFeatureWeight = GetSplitFeatureWeight(
+                     bestSplit,
+                     ctx.LearnProgress->EstimatedFeaturesContext,
+                     layout,
+                     featureWeights);
++                gain *= splitFeatureWeight;
++                NReferenceDump::OnCandidate(&candidate, instance, catFeatureWeight, score, splitFeatureWeight, gain);
+                 if (gain > bestGain) {
+                     *bestScore = score;
+                     *bestSplitCandidate = &candidate;
+@@ -1206,6 +1212,8 @@
+         double bestScore = MINIMAL_SCORE;
+         const TCandidateInfo* bestSplitCandidate = nullptr;
+         SelectBestCandidate(data, *ctx, candidatesContexts, maxFeatureValueCount, *fold, scoreBeforeSplit, &bestScore, &bestSplitCandidate);
++        NReferenceDump::OnSplitChoice(
++            curDepth, scoreStDev, scoreBeforeSplit, candidatesContexts, bestSplitCandidate, *fold);
+         fold->DropEmptyCTRs();
+         if (bestScore == MINIMAL_SCORE) {
+             break;
+@@ -1267,6 +1275,7 @@
+             redundantIdx = MapGetRedundantSplitIdx(ctx);
+         }
+         if (redundantIdx != -1) {
++            NReferenceDump::OnRedundantSplit(redundantIdx, currentSplitTree.Splits[redundantIdx]);
+             currentSplitTree.DeleteSplit(redundantIdx);
+             CATBOOST_INFO_LOG << "  tensor " << redundantIdx << " is redundant, remove it and stop\n";
+             break;
+--- a/catboost/private/libs/algo/preprocess.cpp
++++ b/catboost/private/libs/algo/preprocess.cpp
+@@ -1,4 +1,6 @@
++// Modified by CatBoost.NET: reference dump instrumentation (reference_dump.h).
+ #include "preprocess.h"
++#include "reference_dump.h"
+ 
+ #include <catboost/libs/helpers/exception.h>
+ #include <catboost/libs/helpers/memory_utils.h>
+@@ -192,6 +194,7 @@
+         catBoostOptions
+     )) {
+         auto objectsGroupingSubset = NCB::Shuffle(learnData->ObjectsGrouping, 1, rand);
++        NReferenceDump::OnLearnShuffle(objectsGroupingSubset.GetObjectsIndexing());
+         return learnData->GetSubset(
+             objectsGroupingSubset,
+             ParseMemorySizeDescription(catBoostOptions.SystemOptions->CpuUsedRamLimit.Get()),
+--- a/catboost/private/libs/algo/tensor_search_helpers.cpp
++++ b/catboost/private/libs/algo/tensor_search_helpers.cpp
+@@ -1,8 +1,10 @@
++// Modified by CatBoost.NET: reference dump instrumentation (reference_dump.h).
+ #include "tensor_search_helpers.h"
+ 
+ #include "calc_score_cache.h"
+ #include "fold.h"
+ #include "mvs.h"
++#include "reference_dump.h"
+ 
+ #include <catboost/libs/data/objects.h>
+ #include <catboost/libs/helpers/restorable_rng.h>
+@@ -732,6 +734,7 @@
+             const double scoreWoNoise = scores[binFeatureIdx];
+             TRandomScore randomScore(scoreDistribution, scoreWoNoise, scoreStDev);
+             const double scoreInstance = randomScore.GetInstance(rand);
++            NReferenceDump::OnBinScore(&subcandidateInfo, binFeatureIdx, scoreWoNoise, scoreInstance);
+             if (scoreInstance > bestScoreInstance) {
+                 bestScoreInstance = scoreInstance;
+                 subcandidateInfo.BestScore = std::move(randomScore);
+--- /dev/null
++++ b/catboost/private/libs/algo/reference_dump.h
+@@ -0,0 +1,885 @@
++#pragma once
++
++// Added by CatBoost.NET: reference dump instrumentation (not part of upstream CatBoost).
++//
++// Environment variables; with neither set every function below returns at once and
++// the binary behaves as the reference:
++//   CATBOOST_REFERENCE_DUMP        file to write: JSON Lines, a header, then for every
++//                                  iteration its split choices and its state.
++//   CATBOOST_REFERENCE_DUMP_STATE  a dump cut after iteration k; training starts from
++//                                  that state with iteration k + 1.
++//
++// The dump only reads training state: it draws no random numbers and does not change
++// the order of computations. Numbers are written in the shortest form that parses back
++// to the same value; NaN and infinities as the strings "NaN", "Infinity", "-Infinity".
++
++#include "fold.h"
++#include "learn_context.h"
++#include "projection.h"
++#include "rand_score.h"
++#include "split.h"
++#include "tensor_search_helpers.h"
++
++#include <catboost/libs/data/data_provider.h>
++#include <catboost/libs/data/quantized_features_info.h>
++#include <catboost/libs/helpers/exception.h>
++#include <catboost/libs/helpers/restorable_rng.h>
++#include <catboost/libs/model/split.h>
++#include <catboost/private/libs/algo_helpers/approx_updater_helpers.h>
++#include <catboost/private/libs/options/catboost_options.h>
++
++#include <library/cpp/json/json_reader.h>
++
++#include <util/generic/hash_set.h>
++#include <util/generic/maybe.h>
++#include <util/generic/string.h>
++#include <util/generic/vector.h>
++#include <util/stream/file.h>
++#include <util/stream/str.h>
++#include <util/string/builder.h>
++#include <util/string/cast.h>
++#include <util/system/env.h>
++#include <util/ysaveload.h>
++
++#include <algorithm>
++#include <charconv>
++#include <cmath>
++#include <cstring>
++#include <mutex>
++#include <unordered_map>
++#include <variant>
++
++
++namespace NReferenceDump {
++
++    constexpr int FormatVersion = 1;
++
++    namespace NDetail {
++
++        inline TMaybe<TString> Path(const char* variable) {
++            const TMaybe<TString> value = TryGetEnv(variable);
++            CB_ENSURE(!value || !value->empty(), variable << " is set to an empty path");
++            return value;
++        }
++
++        inline const TMaybe<TString>& DumpPath() {
++            static const TMaybe<TString> path = Path("CATBOOST_REFERENCE_DUMP");
++            return path;
++        }
++
++        inline const TMaybe<TString>& StatePath() {
++            static const TMaybe<TString> path = Path("CATBOOST_REFERENCE_DUMP_STATE");
++            return path;
++        }
++
++        // ---------------------------------------------------------------- writing
++
++        template <class TNumber>
++        TString Number(TNumber value) {
++            if (std::isnan(value)) {
++                return "\"NaN\"";
++            }
++            if (std::isinf(value)) {
++                return value > 0 ? "\"Infinity\"" : "\"-Infinity\"";
++            }
++            char buffer[64];
++            const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
++            TString text(buffer, result.ptr - buffer);
++            // Without a point or an exponent a reader takes the number for an integer and loses -0.
++            if (text.find_first_of(".e") == TString::npos) {
++                text += ".0";
++            }
++            return text;
++        }
++
++        inline TString Boolean(bool value) {
++            return value ? "true" : "false";
++        }
++
++        inline TString Quoted(TStringBuf text) {
++            TStringBuilder result;
++            result << '"';
++            for (const char c : text) {
++                if (c == '"' || c == '\\') {
++                    result << '\\' << c;
++                } else if (static_cast<unsigned char>(c) < 0x20) {
++                    const char* digits = "0123456789abcdef";
++                    result << "\\u00" << digits[(c >> 4) & 0xf] << digits[c & 0xf];
++                } else {
++                    result << c;
++                }
++            }
++            result << '"';
++            return result;
++        }
++
++        template <class TRange, class TFormat>
++        TString Array(const TRange& values, TFormat&& format) {
++            TStringBuilder result;
++            result << '[';
++            bool first = true;
++            for (const auto& value : values) {
++                if (!first) {
++                    result << ',';
++                }
++                first = false;
++                result << format(value);
++            }
++            result << ']';
++            return result;
++        }
++
++        inline TString Integers(const auto& values) {
++            return Array(values, [](auto value) { return ToString(static_cast<i64>(value)); });
++        }
++
++        inline TString Doubles(const TVector<double>& values) {
++            return Array(values, [](double value) { return Number(value); });
++        }
++
++        inline TString Matrix(const TVector<TVector<double>>& values) {
++            return Array(values, [](const TVector<double>& row) { return Doubles(row); });
++        }
++
++        struct TRngState {
++            ui64 Seed1 = 0;
++            ui64 Seed2 = 0;
++            ui32 Seq1 = 0;
++            ui32 Seq2 = 0;
++            ui64 CallCount = 0;
++        };
++
++        inline TRngState ReadRng(const TRestorableFastRng64& rand) {
++            TString saved;
++            TStringOutput output(saved);
++            rand.Save(&output);
++            TStringInput input(saved);
++            TRngState state;
++            ::LoadMany(&input, state.Seed1, state.Seed2, state.Seq1, state.Seq2, state.CallCount);
++            return state;
++        }
++
++        inline TString Rng(const TRestorableFastRng64& rand) {
++            const TRngState state = ReadRng(rand);
++            return TStringBuilder() << "{\"seed1\":" << state.Seed1 << ",\"seed2\":" << state.Seed2
++                << ",\"seq1\":" << state.Seq1 << ",\"seq2\":" << state.Seq2
++                << ",\"call_count\":" << state.CallCount << '}';
++        }
++
++        inline TString FoldApprox(const TFold& fold) {
++            return Array(fold.BodyTailArr, [](const TFold::TBodyTail& bodyTail) { return Matrix(bodyTail.Approx); });
++        }
++
++        inline TString Approx(const TLearnProgress& progress) {
++            return TStringBuilder()
++                << "{\"folds\":" << Array(progress.Folds, [](const TFold& fold) { return FoldApprox(fold); })
++                << ",\"averaging_fold\":" << FoldApprox(progress.AveragingFold)
++                << ",\"avrg\":" << Matrix(progress.AvrgApprox)
++                << ",\"test\":" << Array(progress.TestApprox, [](const auto& test) { return Matrix(test); })
++                << '}';
++        }
++
++        inline TString StartingApprox(const TLearnProgress& progress) {
++            return progress.StartingApprox ? Doubles(*progress.StartingApprox) : TString("null");
++        }
++
++        inline TString Permutation(const TFold& fold) {
++            TVector<ui32> permutation(fold.GetLearnSampleCount());
++            fold.LearnPermutation->GetObjectsIndexing().ForEach(
++                [&](ui32 index, ui32 sourceIndex) { permutation[index] = sourceIndex; });
++            return Integers(permutation);
++        }
++
++        inline TString FoldLayout(const TFold& fold) {
++            return TStringBuilder()
++                << "{\"permutation\":" << Permutation(fold)
++                << ",\"body_tail\":" << Array(fold.BodyTailArr, [](const TFold::TBodyTail& bodyTail) {
++                    return TStringBuilder() << "{\"body_finish\":" << bodyTail.BodyFinish
++                        << ",\"tail_finish\":" << bodyTail.TailFinish << '}';
++                })
++                << '}';
++        }
++
++        // ---------------------------------------------------------------- state of the process
++
++        struct TBinScore {
++            int Bin;
++            double Score;
++            double Drawn;
++        };
++
++        struct TDrawn {
++            double Instance;
++            double CatWeight;
++            double Score;
++            double SplitWeight;
++            double Gain;
++        };
++
++        struct TProcess {
++            bool Started = false;
++            THolder<TFileOutput> Output;
++            TMaybe<TVector<ui32>> LearnShuffle;
++
++            const NCB::TTrainingDataProviders* Data = nullptr;
++            TLearnContext* Ctx = nullptr;
++            NCB::TPerfectHashedToHashedCatValuesMap CatValues;
++
++            // Candidates of the split being chosen, by address.
++            std::mutex Lock;
++            std::unordered_map<const TCandidateInfo*, TVector<TBinScore>> BinScores;
++            std::unordered_map<const TCandidateInfo*, TDrawn> Draws;
++
++            // The record of the last split choice, written once it is known whether a split is removed.
++            TString PendingSplit;
++            TString Removed;
++
++            void Write(TStringBuf line) {
++                *Output << line << '\n';
++                Output->Flush();
++            }
++
++            void FlushSplit() {
++                if (!PendingSplit.empty()) {
++                    Write(TStringBuilder() << PendingSplit << ",\"removed\":" << Removed << '}');
++                    PendingSplit.clear();
++                }
++            }
++        };
++
++        inline TProcess& Process() {
++            static TProcess process;
++            return process;
++        }
++
++        // ---------------------------------------------------------------- splits
++
++        inline TString ProjectionDescription(const TProjection& projection) {
++            const auto& process = Process();
++            return TStringBuilder()
++                << "{\"cat_features\":" << Integers(projection.CatFeatures)
++                << ",\"float_splits\":" << Array(projection.BinFeatures, [&](const TBinFeature& split) {
++                    return TStringBuilder() << "{\"feature\":" << split.FloatFeature << ",\"bin\":" << split.SplitIdx
++                        << ",\"border\":" << Number(process.Ctx->LearnProgress->FloatFeatures.at(split.FloatFeature)
++                                                        .Borders.at(split.SplitIdx))
++                        << '}';
++                })
++                << ",\"one_hot\":" << Array(projection.OneHotFeatures, [&](const TOneHotSplit& split) {
++                    return TStringBuilder() << "{\"feature\":" << split.CatFeatureIdx << ",\"bin\":" << split.Value
++                        << ",\"value\":" << static_cast<int>(process.CatValues.at(split.CatFeatureIdx).at(split.Value))
++                        << '}';
++                })
++                << '}';
++        }
++
++        struct TSplitDescription {
++            TString Feature;  // identity without the bin
++            TString Border;   // value of the border, one-hot value or CTR border
++        };
++
++        inline TSplitDescription Describe(const TSplit& split) {
++            const auto& process = Process();
++            const auto& ctx = *process.Ctx;
++            const auto modelSplit = [&] {
++                return split.GetModelSplit(
++                    ctx,
++                    process.CatValues,
++                    *process.Data->FeatureEstimators,
++                    process.Data->EstimatedObjectsData.QuantizedEstimatedFeaturesInfo,
++                    ctx.LearnProgress->GetOnlineEstimatedFeaturesInfo());
++            };
++            switch (split.Type) {
++                case ESplitType::FloatFeature:
++                    return {
++                        TStringBuilder() << "\"type\":\"float\",\"feature\":" << split.FeatureIdx,
++                        Number(modelSplit().FloatFeature.Split)};
++                case ESplitType::OneHotFeature:
++                    return {
++                        TStringBuilder() << "\"type\":\"one_hot\",\"feature\":" << split.FeatureIdx,
++                        // A slot of a feature bundle may have no value of the feature.
++                        static_cast<size_t>(split.BinBorder) < process.CatValues.at(split.FeatureIdx).size()
++                            ? ToString(modelSplit().OneHotFeature.Value)
++                            : TString("null")};
++                case ESplitType::EstimatedFeature:
++                    return {
++                        TStringBuilder() << "\"type\":\"estimated\",\"feature\":" << split.FeatureIdx
++                            << ",\"online\":" << Boolean(split.IsOnlineEstimatedFeature),
++                        Number(modelSplit().EstimatedFeature.Split)};
++                case ESplitType::OnlineCtr: {
++                    const auto ctr = modelSplit().OnlineCtr;
++                    return {
++                        TStringBuilder() << "\"type\":\"ctr\",\"projection\":" << ProjectionDescription(split.Ctr.Projection)
++                            << ",\"ctr_idx\":" << static_cast<int>(split.Ctr.CtrIdx)
++                            << ",\"target_border_idx\":" << static_cast<int>(split.Ctr.TargetBorderIdx)
++                            << ",\"prior_idx\":" << static_cast<int>(split.Ctr.PriorIdx)
++                            << ",\"border_count\":" << static_cast<int>(split.Ctr.BorderCount)
++                            << ",\"ctr_type\":" << Quoted(ToString(ctr.Ctr.Base.CtrType))
++                            << ",\"target_border_classifier_idx\":" << ctr.Ctr.Base.TargetBorderClassifierIdx
++                            << ",\"prior_num\":" << Number(ctr.Ctr.PriorNum)
++                            << ",\"prior_denom\":" << Number(ctr.Ctr.PriorDenom)
++                            << ",\"shift\":" << Number(ctr.Ctr.Shift)
++                            << ",\"scale\":" << Number(ctr.Ctr.Scale),
++                        Number(ctr.Border)};
++                }
++            }
++            Y_UNREACHABLE();
++        }
++
++        inline TString Split(const TSplit& split) {
++            const TSplitDescription description = Describe(split);
++            return TStringBuilder() << '{' << description.Feature << ",\"bin\":" << split.BinBorder
++                << ",\"border\":" << description.Border << '}';
++        }
++
++        inline const char* EnsembleName(ESplitEnsembleType type) {
++            switch (type) {
++                case ESplitEnsembleType::OneFeature:
++                    return "one_feature";
++                case ESplitEnsembleType::BinarySplits:
++                    return "binary_pack";
++                case ESplitEnsembleType::ExclusiveBundle:
++                    return "exclusive_bundle";
++                case ESplitEnsembleType::FeaturesGroup:
++                    return "features_group";
++            }
++            Y_UNREACHABLE();
++        }
++
++        inline TString UsedCtrSplits(const TLearnProgress& progress) {
++            // The set has no defined order; the records are sorted to be independent of it.
++            TVector<TString> items;
++            for (const auto& [ctrType, projection] : progress.UsedCtrSplits) {
++                items.push_back(TStringBuilder() << "{\"ctr_type\":" << Quoted(ToString(ctrType))
++                    << ",\"projection\":" << ProjectionDescription(projection) << '}');
++            }
++            std::sort(items.begin(), items.end());
++            return Array(items, [](const TString& item) { return item; });
++        }
++
++        inline TString Tree(const std::variant<TSplitTree, TNonSymmetricTreeStructure>& tree) {
++            return TStringBuilder() << "{\"splits\":"
++                << Array(std::get<TSplitTree>(tree).Splits, [](const TSplit& split) { return Split(split); }) << '}';
++        }
++
++        // ---------------------------------------------------------------- reading a state
++
++        using TJson = NJson::TJsonValue;
++
++        inline const TJson& Member(const TJson& object, const char* name) {
++            CB_ENSURE(object.IsMap() && object.Has(name), "dump state: missing field '" << name << "'");
++            return object[name];
++        }
++
++        inline const TJson::TArray& Items(const TJson& value) {
++            CB_ENSURE(value.IsArray(), "dump state: expected an array");
++            return value.GetArray();
++        }
++
++        inline const TJson::TArray& Items(const TJson& value, size_t size) {
++            CB_ENSURE(value.IsArray() && value.GetArray().size() == size,
++                "dump state: expected an array of " << size << " items, they do not match the training parameters");
++            return value.GetArray();
++        }
++
++        inline double Double(const TJson& value) {
++            if (value.IsString()) {
++                const TString& text = value.GetString();
++                if (text == "NaN") {
++                    return std::numeric_limits<double>::quiet_NaN();
++                }
++                CB_ENSURE(text == "Infinity" || text == "-Infinity", "dump state: expected a number, got " << text);
++                return text == "Infinity" ? std::numeric_limits<double>::infinity()
++                                          : -std::numeric_limits<double>::infinity();
++            }
++            // Every number the dump writes for a double has a point or an exponent.
++            CB_ENSURE(value.GetType() == NJson::JSON_DOUBLE, "dump state: expected a number");
++            return value.GetDouble();
++        }
++
++        inline ui64 Unsigned(const TJson& value) {
++            CB_ENSURE(value.IsUInteger(), "dump state: expected a non-negative integer");
++            return value.GetUInteger();
++        }
++
++        inline int Integer(const TJson& value, int minValue, int maxValue) {
++            const ui64 result = Unsigned(value);
++            CB_ENSURE(result >= static_cast<ui64>(minValue) && result <= static_cast<ui64>(maxValue),
++                "dump state: expected an integer from " << minValue << " to " << maxValue);
++            return static_cast<int>(result);
++        }
++
++        inline bool Bool(const TJson& value) {
++            CB_ENSURE(value.IsBoolean(), "dump state: expected a boolean");
++            return value.GetBoolean();
++        }
++
++        inline TString String(const TJson& value) {
++            CB_ENSURE(value.IsString(), "dump state: expected a string");
++            return value.GetString();
++        }
++
++        inline void ReadDoubles(const TJson& value, size_t size, TVector<double>* result) {
++            const auto& items = Items(value, size);
++            result->resize(size);
++            for (size_t i = 0; i < size; ++i) {
++                (*result)[i] = Double(items[i]);
++            }
++        }
++
++        // Fills a matrix without changing its shape.
++        inline void ReadMatrix(const TJson& value, TVector<TVector<double>>* result) {
++            const auto& rows = Items(value, result->size());
++            for (size_t i = 0; i < result->size(); ++i) {
++                ReadDoubles(rows[i], (*result)[i].size(), &(*result)[i]);
++            }
++        }
++
++        inline void ReadFoldApprox(const TJson& value, TFold* fold) {
++            const auto& items = Items(value, fold->BodyTailArr.size());
++            for (size_t i = 0; i < fold->BodyTailArr.size(); ++i) {
++                ReadMatrix(items[i], &fold->BodyTailArr[i].Approx);
++            }
++        }
++
++        inline TProjection ReadProjection(const TJson& value) {
++            const int maxIndex = Max<int>();
++            TProjection projection;
++            for (const auto& item : Items(Member(value, "cat_features"))) {
++                projection.CatFeatures.push_back(Integer(item, 0, maxIndex));
++            }
++            for (const auto& item : Items(Member(value, "float_splits"))) {
++                projection.BinFeatures.emplace_back(
++                    Integer(Member(item, "feature"), 0, maxIndex), Integer(Member(item, "bin"), 0, maxIndex));
++            }
++            for (const auto& item : Items(Member(value, "one_hot"))) {
++                projection.OneHotFeatures.emplace_back(
++                    Integer(Member(item, "feature"), 0, maxIndex), Integer(Member(item, "bin"), 0, maxIndex));
++            }
++            return projection;
++        }
++
++        // Indices outside the data of this run would be read out of bounds by the training.
++        inline void CheckProjection(const TProjection& projection) {
++            const TProcess& process = Process();
++            const TLearnProgress& progress = *process.Ctx->LearnProgress;
++            for (const int feature : projection.CatFeatures) {
++                CB_ENSURE(feature < progress.CatFeatures.ysize(), "dump state: no categorical feature " << feature);
++            }
++            for (const auto& split : projection.BinFeatures) {
++                CB_ENSURE(
++                    split.FloatFeature < progress.FloatFeatures.ysize()
++                        && split.SplitIdx < progress.FloatFeatures[split.FloatFeature].Borders.ysize(),
++                    "dump state: no border " << split.SplitIdx << " of float feature " << split.FloatFeature);
++            }
++            for (const auto& split : projection.OneHotFeatures) {
++                CB_ENSURE(
++                    static_cast<size_t>(split.CatFeatureIdx) < process.CatValues.size()
++                        && static_cast<size_t>(split.Value) < process.CatValues[split.CatFeatureIdx].size(),
++                    "dump state: no value " << split.Value << " of categorical feature " << split.CatFeatureIdx);
++            }
++        }
++
++        inline void CheckSplit(const TSplit& split) {
++            const TProcess& process = Process();
++            const TLearnProgress& progress = *process.Ctx->LearnProgress;
++            switch (split.Type) {
++                case ESplitType::FloatFeature:
++                    CheckProjection({{}, {TBinFeature(split.FeatureIdx, split.BinBorder)}, {}});
++                    return;
++                case ESplitType::OneHotFeature:
++                    CheckProjection({{}, {}, {TOneHotSplit(split.FeatureIdx, split.BinBorder)}});
++                    return;
++                case ESplitType::EstimatedFeature: {
++                    const auto& context = progress.EstimatedFeaturesContext;
++                    const auto& layout = split.IsOnlineEstimatedFeature
++                        ? context.OnlineEstimatedFeaturesLayout
++                        : context.OfflineEstimatedFeaturesLayout;
++                    CB_ENSURE(split.FeatureIdx < layout.ysize(), "dump state: no estimated feature " << split.FeatureIdx);
++                    return;
++                }
++                case ESplitType::OnlineCtr: {
++                    CheckProjection(split.Ctr.Projection);
++                    const auto& ctrInfo = process.Ctx->CtrsHelper.GetCtrInfo(split.Ctr.Projection);
++                    CB_ENSURE(
++                        split.Ctr.CtrIdx < ctrInfo.size()
++                            && split.Ctr.PriorIdx < ctrInfo[split.Ctr.CtrIdx].Priors.size()
++                            && split.BinBorder < static_cast<int>(split.Ctr.BorderCount),
++                        "dump state: a CTR split does not match the CTR parameters");
++                    return;
++                }
++            }
++        }
++
++        inline TSplit ReadSplit(const TJson& value) {
++            const int maxIndex = Max<int>();
++            TSplit split;
++            const TString type = String(Member(value, "type"));
++            split.BinBorder = Integer(Member(value, "bin"), 0, maxIndex);
++            if (type == "ctr") {
++                split.Type = ESplitType::OnlineCtr;
++                split.Ctr = TCtr(
++                    ReadProjection(Member(value, "projection")),
++                    Integer(Member(value, "ctr_idx"), 0, 255),
++                    Integer(Member(value, "target_border_idx"), 0, 255),
++                    Integer(Member(value, "prior_idx"), 0, 255),
++                    Integer(Member(value, "border_count"), 0, 255));
++                return split;
++            }
++            CB_ENSURE(type == "float" || type == "one_hot" || type == "estimated",
++                "dump state: unknown split type " << type);
++            split.Type = type == "float" ? ESplitType::FloatFeature
++                : type == "one_hot" ? ESplitType::OneHotFeature
++                : ESplitType::EstimatedFeature;
++            split.FeatureIdx = Integer(Member(value, "feature"), 0, maxIndex);
++            if (split.Type == ESplitType::EstimatedFeature) {
++                split.IsOnlineEstimatedFeature = Bool(Member(value, "online"));
++            }
++            return split;
++        }
++
++        inline TJson Parse(TStringBuf line) {
++            // The strict parser rejects a damaged line but rounds numbers inexactly;
++            // the values are taken from the fast parser, which rounds correctly.
++            TJson strict;
++            TJson record;
++            CB_ENSURE(
++                NJson::ReadJsonTree(line, &strict) && strict.IsMap() && NJson::ReadJsonFastTree(line, &record),
++                "dump state: a line is not a JSON object, the file is damaged");
++            return record;
++        }
++
++        // Replaces the freshly built learn progress with the state after the last iteration of the file.
++        inline void Restore(const TString& header, TLearnContext* ctx) {
++            const TString content = TFileInput(*StatePath()).ReadAll();
++            CB_ENSURE(content.EndsWith('\n'), "dump state: the file is empty or cut inside a line");
++
++            TVector<TStringBuf> lines;
++            for (TStringBuf rest(content.data(), content.size() - 1), line; rest.NextTok('\n', line);) {
++                lines.push_back(line);
++            }
++            CB_ENSURE(!lines.empty() && lines[0] == header,
++                "dump state: the header does not match the training parameters and data of this run");
++
++            TLearnProgress& progress = *ctx->LearnProgress;
++            TVector<std::variant<TSplitTree, TNonSymmetricTreeStructure>> trees;
++            TVector<TTreeStats> treeStats;
++            TVector<TVector<TVector<double>>> leafValues;
++            TJson last;
++            bool endsWithIteration = false;
++
++            for (size_t i = 1; i < lines.size(); ++i) {
++                TJson record = Parse(lines[i]);
++                const TString kind = String(Member(record, "record"));
++                endsWithIteration = kind == "iteration";
++                if (!endsWithIteration) {
++                    CB_ENSURE(kind == "split", "dump state: unknown record " << kind);
++                    continue;
++                }
++                const int iteration = trees.ysize() + 1;
++                Integer(Member(record, "iteration"), iteration, iteration);
++
++                TSplitTree tree;
++                for (const auto& split : Items(Member(Member(record, "tree"), "splits"))) {
++                    tree.AddSplit(ReadSplit(split));
++                    CheckSplit(tree.Splits.back());
++                }
++                CB_ENSURE(
++                    tree.GetDepth() <= static_cast<int>(ctx->Params.ObliviousTreeOptions->MaxDepth),
++                    "dump state: a tree is deeper than the training parameters allow");
++                const size_t leafCount = size_t(1) << tree.GetDepth();
++                const auto& values = Items(Member(record, "leaf_values"), progress.ApproxDimension);
++                TVector<TVector<double>> treeValues(progress.ApproxDimension);
++                for (int dim = 0; dim < progress.ApproxDimension; ++dim) {
++                    ReadDoubles(values[dim], leafCount, &treeValues[dim]);
++                }
++                TTreeStats stats;
++                ReadDoubles(Member(record, "leaf_weights"), leafCount, &stats.LeafWeightsSum);
++
++                trees.push_back(std::move(tree));
++                leafValues.push_back(std::move(treeValues));
++                treeStats.push_back(std::move(stats));
++                last = std::move(record);
++            }
++            CB_ENSURE(endsWithIteration, "dump state: the file must end with the record of an iteration");
++            CB_ENSURE(trees.size() < ctx->Params.BoostingOptions->IterationCount,
++                "dump state: no iteration is left to train after " << trees.size());
++
++            const TJson& approx = Member(last, "approx");
++            const auto& folds = Items(Member(approx, "folds"), progress.Folds.size());
++            for (size_t i = 0; i < progress.Folds.size(); ++i) {
++                ReadFoldApprox(folds[i], &progress.Folds[i]);
++            }
++            ReadFoldApprox(Member(approx, "averaging_fold"), &progress.AveragingFold);
++            ReadMatrix(Member(approx, "avrg"), &progress.AvrgApprox);
++            const auto& test = Items(Member(approx, "test"), progress.TestApprox.size());
++            for (size_t i = 0; i < progress.TestApprox.size(); ++i) {
++                ReadMatrix(test[i], &progress.TestApprox[i]);
++            }
++
++            if (progress.StartingApprox) {
++                ReadDoubles(Member(last, "starting_approx"), progress.StartingApprox->size(), &*progress.StartingApprox);
++            } else {
++                CB_ENSURE(Member(last, "starting_approx").IsNull(), "dump state: unexpected starting_approx");
++            }
++
++            const TJson& shrink = Member(last, "model_shrink_history");
++            ReadDoubles(shrink, Items(shrink).size(), &progress.ModelShrinkHistory);
++
++            const auto& usedFeatures = Items(Member(last, "used_features"), progress.UsedFeatures.size());
++            for (size_t i = 0; i < progress.UsedFeatures.size(); ++i) {
++                progress.UsedFeatures[i] = Bool(usedFeatures[i]);
++            }
++
++            progress.UsedCtrSplits.clear();
++            for (const auto& item : Items(Member(last, "used_ctr_splits"))) {
++                const TProjection projection = ReadProjection(Member(item, "projection"));
++                CheckProjection(projection);
++                progress.UsedCtrSplits.insert(
++                    std::make_pair(FromString<ECtrType>(String(Member(item, "ctr_type"))), projection));
++            }
++
++            const TJson& rng = Member(last, "rng");
++            const TRngState initial = ReadRng(progress.Rand);
++            CB_ENSURE(
++                Unsigned(Member(rng, "seed1")) == initial.Seed1 && Unsigned(Member(rng, "seed2")) == initial.Seed2
++                    && Unsigned(Member(rng, "seq1")) == initial.Seq1 && Unsigned(Member(rng, "seq2")) == initial.Seq2
++                    && Unsigned(Member(rng, "call_count")) >= initial.CallCount,
++                "dump state: the random generator state does not match the seed of this run");
++            TString saved;
++            TStringOutput output(saved);
++            ::SaveMany(&output, initial.Seed1, initial.Seed2, initial.Seq1, initial.Seq2,
++                Unsigned(Member(rng, "call_count")));
++            TStringInput input(saved);
++            progress.Rand.Load(&input);
++
++            progress.TreeStruct = std::move(trees);
++            progress.TreeStats = std::move(treeStats);
++            progress.LeafValues = std::move(leafValues);
++        }
++
++    } // namespace NDetail
++
++    inline bool Dumping() {
++        return NDetail::DumpPath().Defined();
++    }
++
++    // Keeps the order of the shuffled learn objects for the header.
++    inline void OnLearnShuffle(const NCB::TArraySubsetIndexing<ui32>& indexing) {
++        if (!Dumping() && !NDetail::StatePath()) {
++            return;
++        }
++        TVector<ui32> order(indexing.Size());
++        indexing.ForEach([&](ui32 index, ui32 sourceIndex) { order[index] = sourceIndex; });
++        NDetail::Process().LearnShuffle = std::move(order);
++    }
++
++    // Before the first iteration: writes the header and, in the checking mode, restores the state.
++    inline void OnTrainStart(const NCB::TTrainingDataProviders& data, bool progressLoaded, TLearnContext* ctx) {
++        using namespace NDetail;
++        if (!Dumping() && !StatePath()) {
++            return;
++        }
++        TProcess& process = Process();
++        CB_ENSURE(!process.Started, "reference dump: only one training per process is supported");
++        process.Started = true;
++
++        TLearnProgress& progress = *ctx->LearnProgress;
++        CB_ENSURE(
++            ctx->Params.GetTaskType() == ETaskType::CPU
++                && ctx->Params.SystemOptions->IsSingleHost()
++                && ctx->Params.ObliviousTreeOptions->GrowPolicy == EGrowPolicy::SymmetricTree
++                && !ctx->Params.DataProcessingOptions->DevLeafwiseScoring
++                && !progressLoaded
++                && progress.TreeStruct.empty()
++                && progress.GetInitModelTreesSize() == 0,
++            "reference dump: only a new single-host CPU training of symmetric trees is supported");
++
++        process.Data = &data;
++        process.Ctx = ctx;
++        process.CatValues = data.Learn->ObjectsData->GetQuantizedFeaturesInfo()
++            ->CalcPerfectHashedToHashedCatValuesMap(ctx->LocalExecutor);
++
++        TVector<ui32> testObjects;
++        for (const auto& test : data.Test) {
++            testObjects.push_back(test->GetObjectCount());
++        }
++        const TString header = TStringBuilder()
++            << "{\"record\":\"header\",\"format\":" << FormatVersion
++            << ",\"params\":" << Quoted(progress.SerializedTrainParams)
++            << ",\"features_checksum\":" << progress.LearnAndTestQuantizedFeaturesCheckSum
++            << ",\"fold_creation_params_checksum\":" << progress.FoldCreationParamsCheckSum
++            << ",\"iterations\":" << ctx->Params.BoostingOptions->IterationCount.Get()
++            << ",\"approx_dimension\":" << progress.ApproxDimension
++            << ",\"exp_approx\":"
++            << Boolean(IsStoreExpApprox(ctx->Params.LossFunctionDescription->GetLossFunction()))
++            << ",\"learn_objects\":" << data.Learn->GetObjectCount()
++            << ",\"test_objects\":" << Integers(testObjects)
++            << ",\"learn_shuffle\":" << (process.LearnShuffle ? Integers(*process.LearnShuffle) : TString("null"))
++            << ",\"folds\":" << Array(progress.Folds, [](const TFold& fold) { return FoldLayout(fold); })
++            << ",\"averaging_fold\":" << FoldLayout(progress.AveragingFold)
++            << ",\"rng\":" << Rng(progress.Rand)
++            << ",\"starting_approx\":" << StartingApprox(progress)
++            << ",\"approx\":" << Approx(progress)
++            << '}';
++
++        if (StatePath()) {
++            Restore(header, ctx);
++        }
++        if (Dumping()) {
++            process.Output = MakeHolder<TFileOutput>(*DumpPath());
++            process.Write(header);
++        }
++    }
++
++    // Called by SetBestScore for every scored bin; may run in several threads.
++    inline void OnBinScore(const TCandidateInfo* candidate, int bin, double score, double drawn) {
++        if (!Dumping()) {
++            return;
++        }
++        auto& process = NDetail::Process();
++        const std::lock_guard<std::mutex> guard(process.Lock);
++        process.BinScores[candidate].push_back({bin, score, drawn});
++    }
++
++    // Called by SelectBestCandidate for every candidate with the values it computed.
++    inline void OnCandidate(
++        const TCandidateInfo* candidate,
++        double instance,
++        double catWeight,
++        double score,
++        double splitWeight,
++        double gain
++    ) {
++        if (!Dumping()) {
++            return;
++        }
++        NDetail::Process().Draws[candidate] = {instance, catWeight, score, splitWeight, gain};
++    }
++
++    // After the best candidate of one depth is selected.
++    inline void OnSplitChoice(
++        ui32 depth,
++        double scoreStDev,
++        double scoreBeforeSplit,
++        const TVector<TCandidatesContext>& candidatesContexts,
++        const TCandidateInfo* chosen,
++        const TFold& fold
++    ) {
++        using namespace NDetail;
++        if (!Dumping()) {
++            return;
++        }
++        TProcess& process = Process();
++        process.FlushSplit();
++
++        // With no scored bin at all SelectBestCandidate still returns a candidate: nothing is chosen.
++        if (chosen && chosen->BestBinId < 0) {
++            chosen = nullptr;
++        }
++
++        const auto& ctx = *process.Ctx;
++        const ui32 oneHotMaxSize = ctx.Params.CatFeatureParams->OneHotMaxSize;
++        const auto distribution = GetScoreDistribution(ctx.Params.ObliviousTreeOptions->RandomScoreType);
++
++        TStringBuilder candidates;
++        TString chosenSplit = "null";
++        int task = 0;  // index of a candidate list: SetBestScore seeds its generator with it
++        bool first = true;
++        for (size_t context = 0; context < candidatesContexts.size(); ++context) {
++            for (const auto& list : candidatesContexts[context].CandidateList) {
++                for (const auto& candidate : list.Candidates) {
++                    const auto splitOfBin = [&](int bin) {
++                        TCandidateInfo ofBin = candidate;
++                        ofBin.BestBinId = bin;
++                        return ofBin.GetBestSplit(*process.Data, fold, oneHotMaxSize);
++                    };
++                    candidates << (first ? "" : ",") << "{\"context\":" << context << ",\"task\":" << task
++                        << ",\"ensemble\":\"" << EnsembleName(candidate.SplitEnsemble.Type) << "\",\"features\":[";
++                    first = false;
++
++                    // Bins of one feature are adjacent in every ensemble.
++                    TString feature;
++                    for (const auto& binScore : process.BinScores[&candidate]) {
++                        const TSplit split = splitOfBin(binScore.Bin);
++                        const TSplitDescription description = Describe(split);
++                        if (description.Feature != feature) {
++                            candidates << (feature.empty() ? "{" : "]},{") << description.Feature << ",\"bins\":[";
++                            feature = description.Feature;
++                        } else {
++                            candidates << ',';
++                        }
++                        // [bin of the ensemble, bin of the feature, border, score without noise, drawn score]
++                        candidates << '[' << binScore.Bin << ',' << split.BinBorder << ',' << description.Border
++                            << ',' << Number(binScore.Score) << ',' << Number(binScore.Drawn) << ']';
++                    }
++                    candidates << (feature.empty() ? "" : "]}") << "],\"best\":";
++
++                    if (candidate.BestBinId < 0) {
++                        candidates << "null";
++                    } else {
++                        const TDrawn& draw = process.Draws.at(&candidate);
++                        candidates << "{\"bin\":" << candidate.BestBinId
++                            << ",\"split\":" << Split(splitOfBin(candidate.BestBinId))
++                            << ",\"score\":" << Number(candidate.BestScore.Val)
++                            << ",\"score_stdev\":" << Number(candidate.BestScore.StDev)
++                            << ",\"drawn\":" << Number(draw.Instance)
++                            << ",\"cat_feature_weight\":" << Number(draw.CatWeight)
++                            << ",\"weighted_score\":" << Number(draw.Score)
++                            << ",\"feature_weight\":" << Number(draw.SplitWeight)
++                            << ",\"gain\":" << Number(draw.Gain) << '}';
++                    }
++                    candidates << ",\"chosen\":" << Boolean(&candidate == chosen) << '}';
++                    if (&candidate == chosen) {
++                        chosenSplit = Split(splitOfBin(candidate.BestBinId));
++                    }
++                }
++                ++task;
++            }
++        }
++        process.PendingSplit = TStringBuilder()
++            << "{\"record\":\"split\",\"iteration\":" << ctx.LearnProgress->TreeStruct.size() + 1
++            << ",\"depth\":" << depth
++            << ",\"score_stdev\":" << Number(scoreStDev)
++            << ",\"distribution\":\""
++            << (distribution == ERandomScoreDistribution::Normal ? "Normal" : "Gumbel")
++            << "\",\"score_before_split\":" << Number(scoreBeforeSplit)
++            << ",\"candidates\":[" << candidates << ']'
++            << ",\"chosen\":" << chosenSplit;
++        process.Removed = "null";
++        process.BinScores.clear();
++        process.Draws.clear();
++    }
++
++    // The split at `index` of the tree being built is about to be removed as redundant.
++    inline void OnRedundantSplit(int index, const TSplit& split) {
++        if (!Dumping()) {
++            return;
++        }
++        NDetail::Process().Removed = TStringBuilder()
++            << "{\"index\":" << index << ",\"split\":" << NDetail::Split(split) << '}';
++    }
++
++    // After an iteration is complete: its tree, leaves and the state for the next one.
++    inline void OnIteration(const TLearnContext& ctx) {
++        using namespace NDetail;
++        if (!Dumping()) {
++            return;
++        }
++        TProcess& process = Process();
++        process.FlushSplit();
++        const TLearnProgress& progress = *ctx.LearnProgress;
++        process.Write(TStringBuilder()
++            << "{\"record\":\"iteration\",\"iteration\":" << progress.TreeStruct.size()
++            << ",\"rng\":" << Rng(progress.Rand)
++            << ",\"tree\":" << Tree(progress.TreeStruct.back())
++            << ",\"leaf_values\":" << Matrix(progress.LeafValues.back())
++            << ",\"leaf_weights\":" << Doubles(progress.TreeStats.back().LeafWeightsSum)
++            << ",\"starting_approx\":" << StartingApprox(progress)
++            << ",\"model_shrink_history\":" << Doubles(progress.ModelShrinkHistory)
++            << ",\"used_features\":" << Array(progress.UsedFeatures, [](bool used) { return Boolean(used); })
++            << ",\"used_ctr_splits\":" << UsedCtrSplits(progress)
++            << ",\"approx\":" << Approx(progress)
++            << '}');
++    }
++
++} // namespace NReferenceDump

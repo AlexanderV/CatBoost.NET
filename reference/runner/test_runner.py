@@ -1,11 +1,12 @@
 """Tests that the runner writes fixtures only for accepted, reproducible reference results.
 
-A stand-in CLI replaces the reference binary: these tests check the runner, they
-produce no expected values for the library.
+A stand-in CLI replaces the reference and the instrumented binary: these tests
+check the runner, they produce no expected values for the library.
 """
 
 import contextlib
 import copy
+import gzip
 import hashlib
 import io
 import json
@@ -22,8 +23,13 @@ import runner
 
 REFERENCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMAGE_ID = "sha256:" + "1" * 64
+INSTRUMENTED_ID = "sha256:" + "3" * 64
+INSTRUMENTED = {"instrumented_image_id": INSTRUMENTED_ID, "instrumented_binary_sha256": "b" * 64,
+                "instrumented_patch_sha256": "d" * 64}
 
 # Two trees, two objects, two output components. FAKE_MODE selects a misbehaviour.
+# With the dump variables it also stands in for the instrumented binary: a dump of
+# as many iterations as --iterations asks for, each with one split choice.
 FAKE_CATBOOST = '''
 import json, os, sys, uuid
 
@@ -32,6 +38,59 @@ arguments = sys.argv[1:]
 option = lambda name: arguments[arguments.index(name) + 1]
 SPLITS = [[{"border": 0.5}], [{"border": 1.5}, {"border": 2.5}]]
 LEAVES = [[1, 3], [0, 2]]
+DUMP = os.environ.get("CATBOOST_REFERENCE_DUMP")
+STATE = os.environ.get("CATBOOST_REFERENCE_DUMP_STATE")
+
+
+def records(iteration, differs):
+    split = {"type": "float", "feature": 0, "bin": iteration, "border": 0.5}
+    unmarked = mode == "dump_unmarked" and iteration == 2
+    candidate = {"features": [{"type": "float", "feature": 0, "bins": [[iteration, iteration, 0.5, 1.0, 1.5]]}],
+                 "best": {"bin": iteration, "split": split}, "chosen": not unmarked}
+    return [{"record": "split", "iteration": iteration, "depth": 0, "candidates": [candidate], "chosen": split,
+             "removed": None},
+            {"record": "iteration", "iteration": iteration, "rng": {"call_count": iteration}, "approx": {},
+             "tree": {"splits": [split]}, "leaf_values": [[0.25 if differs else 0.5]]}]
+
+
+def dump():
+    iterations = int(option("--iterations"))
+    header = json.dumps({"record": "header", "format": 1, "iterations": iterations, "learn_objects": 2})
+    start = 0
+    if STATE:
+        with open(STATE) as stream:
+            state = stream.read()
+        try:
+            lines = state.split("\\n")
+            assert lines.pop() == "" and lines[0] == header
+            parsed = [json.loads(line) for line in lines]
+            assert parsed[-1]["record"] == "iteration"
+            start = parsed[-1]["iteration"]
+        except (AssertionError, ValueError, KeyError):
+            if mode != "accept_bad_state":
+                sys.stderr.write("(TCatBoostException) reference_dump.h:1: dump state: damaged\\n")
+                sys.exit(1)
+        else:
+            if mode == "state_error":
+                sys.stderr.write("(TCatBoostException) reference_dump.h:2: dump state: refused\\n")
+                sys.exit(1)
+            if mode == "step_from_scratch":
+                start = 0
+    if mode == "dump_short":
+        iterations -= 1
+    # The number of the end-to-end dump, counted across the two dump runs.
+    count = 0
+    if mode == "dump_unstable" and not STATE:
+        with open(os.environ["FAKE_COUNTER"], "a+") as stream:
+            stream.write("x")
+            count = stream.tell()
+    content = [header]
+    for iteration in range(start + 1, iterations + 1):
+        differs = (mode == "step_differs" and STATE and iteration == 3) or (count == 2 and iteration == 1)
+        content += [json.dumps(record) for record in records(iteration, differs)]
+    with open(DUMP, "w") as stream:
+        stream.write("".join(line + "\\n" for line in content))
+
 
 if arguments[0] == "fit":
     if "--depth" in arguments and mode != "accept_depth":
@@ -41,6 +100,8 @@ if arguments[0] == "fit":
         sys.exit(1)
     if mode == "crash":
         os.kill(os.getpid(), 9)
+    if DUMP:
+        dump()
     drift = 0.0
     if mode == "drift":
         with open(os.environ["FAKE_COUNTER"], "a+") as stream:
@@ -52,7 +113,7 @@ if arguments[0] == "fit":
                        "params": {"random_seed": int(option("--random-seed"))}},
         "oblivious_trees": [
             {"splits": SPLITS[0], "leaf_weights": [1, 1],
-             "leaf_values": [0.1, -0.1, 0.2 + drift, -0.2]},
+             "leaf_values": [0.1, -0.1, 0.2 + drift, -0.2 - (0.5 if mode == "dump_changes_model" and DUMP else 0)]},
             {"splits": SPLITS[1], "leaf_weights": [1, 1, 1, 1],
              "leaf_values": [0.01, -0.01, 0.02, -0.02, 0.03, -0.03, 0.04, -0.04]},
         ],
@@ -118,9 +179,18 @@ def write(path, text):
         stream.write(text)
 
 
+def read_bytes(path):
+    with open(path, "rb") as stream:
+        return stream.read()
+
+
+def dump_lines(case):
+    return gzip.decompress(read_bytes(os.path.join(case, "dump.jsonl.gz"))).decode().splitlines()
+
+
 def tree(directory):
     """Every file under a directory with its content."""
-    return {os.path.relpath(os.path.join(folder, file), directory): read(os.path.join(folder, file))
+    return {os.path.relpath(os.path.join(folder, file), directory): read_bytes(os.path.join(folder, file))
             for folder, _, files in os.walk(directory) for file in files}
 
 
@@ -136,7 +206,8 @@ class RunnerTestCase(unittest.TestCase):
         os.chmod(self.catboost, 0o755)
         write(self.path("environment.json"), json.dumps(ENVIRONMENT))
         write(self.path("reference.lock"), json.dumps(
-            {"image": {"image_id": IMAGE_ID}, "description": {"catboost": ENVIRONMENT["catboost"]}}))
+            {"image": {"image_id": IMAGE_ID}, "description": {"catboost": ENVIRONMENT["catboost"]},
+             "instrumented": INSTRUMENTED}))
         files = {}
         for role in ("learn", "test", "column_description"):
             write(os.path.join(self.data, role), role + "\n")
@@ -169,33 +240,40 @@ class RunnerTestCase(unittest.TestCase):
         return self.case(name)
 
     def main(self, *arguments):
-        errors = io.StringIO()
-        with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(io.StringIO()):
+        errors, printed = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(printed):
             status = runner.main(list(arguments))
         self.errors = errors.getvalue()
+        self.printed = printed.getvalue()
         return status
 
-    def run_once(self, paths, image_id=IMAGE_ID):
+    def run_once(self, paths, image_id=IMAGE_ID, command="run", options=()):
         self.runs += 1
         output = self.path(f"run{self.runs}")
         os.makedirs(output)
-        status = self.main("run", "--data", self.data, "--catboost", self.catboost,
+        status = self.main(command, "--data", self.data, "--catboost", self.catboost,
                            "--environment", self.path("environment.json"), "--image-id", image_id,
-                           "--output", output, *paths)
+                           "--output", output, *options, *paths)
         return status, output
 
-    def publish(self, first, second):
+    def publish(self, first, second, *dumps):
+        options = ["--first-dump", dumps[0], "--second-dump", dumps[1]] if dumps else []
         return self.main("publish", "--first", first, "--second", second, "--target", self.target,
-                         "--lock", self.path("reference.lock"))
+                         "--lock", self.path("reference.lock"), *options)
 
-    def fixtures(self, *paths, image_id=IMAGE_ID):
+    def fixtures(self, *paths, image_id=IMAGE_ID, instrumented_id=INSTRUMENTED_ID, options=()):
         """The whole pipeline, as run.sh drives it; returns the exit code."""
+        paths = list(paths or [self.case()])
+        commands = [("run", image_id)]
+        if self.main("dumped", *options, *paths) == 0 and self.printed:
+            commands.append(("dump", instrumented_id))
         outputs = []
-        for _ in range(2):
-            status, output = self.run_once(paths or [self.case()], image_id)
-            if status:
-                return status
-            outputs.append(output)
+        for command, image in commands:
+            for _ in range(2):
+                status, output = self.run_once(paths, image, command, options)
+                if status:
+                    return status
+                outputs.append(output)
         return self.publish(*outputs)
 
     def assert_nothing_written(self, status, expected_status, *fragments):
@@ -480,6 +558,293 @@ class ImageTests(RunnerTestCase):
         self.assertEqual(["image inspect --format {{.Id}} catboost-reference:v1.2.10"], read(log).splitlines())
 
 
+class DumpTestCase(RunnerTestCase):
+    def setUp(self):
+        super().setUp()
+        self.description["parameters"]["fit"]["iterations"] = 3
+        self.description["dump"] = True
+
+    def fail(self, mode, *fragments):
+        with mock.patch.dict(os.environ, FAKE_MODE=mode):
+            status = self.fixtures()
+
+        self.assert_nothing_written(status, 1, *fragments)
+
+
+class DumpTests(DumpTestCase):
+    def test_writes_the_state_of_every_iteration_and_every_split_choice(self):
+        status = self.fixtures()
+
+        self.assertEqual(0, status, self.errors)
+        case = os.path.join(self.target, "case")
+        self.assertEqual(["dump.jsonl.gz", "leaf_indexes.tsv", "manifest.json", "model.json", "predictions.tsv"],
+                         sorted(os.listdir(case)))
+        records = [json.loads(line) for line in dump_lines(case)]
+        self.assertEqual(["header", *["split", "iteration"] * 3], [record["record"] for record in records])
+        self.assertEqual([1, 2, 3], [record["iteration"] for record in records if record["record"] == "iteration"])
+        manifest = json.loads(read(os.path.join(case, "manifest.json")))
+        self.assertEqual(IMAGE_ID, manifest["reference"]["image_id"])
+        self.assertEqual({"image_id": INSTRUMENTED_ID, "binary_sha256": "b" * 64, "patch_sha256": "d" * 64},
+                         manifest["instrumented"])
+        self.assertEqual({"file": "dump.jsonl.gz", "format": 1}, manifest["dump"])
+        for file, digest in manifest["outputs"].items():
+            self.assertEqual(hashlib.sha256(read_bytes(os.path.join(case, file))).hexdigest(), digest)
+        self.assertEqual(4, len(manifest["outputs"]))
+
+    def test_the_compressed_dump_has_no_time_and_a_second_generation_changes_nothing(self):
+        self.assertEqual(0, self.fixtures(), self.errors)
+        before = tree(self.target)
+
+        status = self.fixtures()
+
+        self.assertEqual(0, status, self.errors)
+        self.assertEqual(before, tree(self.target))
+        self.assertEqual(bytes(4), before[os.path.join("case", "dump.jsonl.gz")][4:8])
+
+    def test_a_case_without_a_dump_has_none_and_needs_no_instrumented_image(self):
+        del self.description["dump"]
+
+        status = self.fixtures(instrumented_id="unused")
+
+        self.assertEqual(0, status, self.errors)
+        self.assertEqual("", self.printed.replace("case: written\n", ""))
+        manifest = json.loads(read(os.path.join(self.target, "case", "manifest.json")))
+        self.assertNotIn("instrumented", manifest)
+        self.assertNotIn("dump", manifest)
+
+    def test_dump_variables_of_the_caller_do_not_reach_the_reference_runs(self):
+        leaked = self.path("leaked.jsonl")
+
+        with mock.patch.dict(os.environ, CATBOOST_REFERENCE_DUMP=leaked, CATBOOST_REFERENCE_DUMP_STATE=leaked):
+            status, _ = self.run_once([self.case()])
+
+        self.assertEqual(0, status, self.errors)
+        self.assertFalse(os.path.exists(leaked))
+
+    def test_dump_all_dumps_every_case_expected_to_succeed(self):
+        del self.description["dump"]
+        succeeding = self.case("succeeding")
+        failing = self.error_case("failing")
+
+        status = self.fixtures(succeeding, failing, options=("--dump-all",))
+
+        self.assertEqual(0, status, self.errors)
+        self.assertIn("dump.jsonl.gz", os.listdir(os.path.join(self.target, "succeeding")))
+        self.assertEqual(["error.json", "manifest.json"], sorted(os.listdir(os.path.join(self.target, "failing"))))
+
+    def test_dumped_prints_only_the_descriptions_that_need_a_dump(self):
+        dumped = self.case("with")
+        del self.description["dump"]
+        plain = self.case("without")
+
+        status = self.main("dumped", plain, dumped)
+
+        self.assertEqual((0, f"{dumped}\n"), (status, self.printed))
+
+    def test_dump_all_rejects_a_case_without_iterations_before_anything_runs(self):
+        del self.description["dump"]
+        del self.description["parameters"]["fit"]["iterations"]
+
+        status = self.main("dumped", "--dump-all", self.case())
+
+        self.assertEqual((2, ""), (status, self.printed))
+        self.assertIn("case.json: a dump needs the integer parameter 'iterations'", self.errors)
+
+    def test_a_dump_needs_a_flag_a_success_and_a_number_of_iterations(self):
+        for change, message in (({"dump": 1}, "dump must be true or false"),
+                                ({"expected": {"outcome": "error"}}, "a dump needs expected.outcome success"),
+                                ({"parameters": {"fit": {"loss_function": "RMSE"},
+                                                 "prediction_types": ["RawFormulaVal"]}},
+                                 "a dump needs the integer parameter 'iterations'")):
+            with self.subTest(message=message):
+                status = self.fixtures(self.case(description={**self.description, **change}))
+
+                self.assert_nothing_written(status, 2, message)
+
+
+class IncompleteDumpTests(DumpTestCase):
+    def test_fewer_iteration_records_than_iterations_fail_with_case_and_iteration(self):
+        self.fail("dump_short", "case: iteration 3: no iteration record, 2 of 3")
+
+    def test_an_unmarked_chosen_split_fails_with_case_and_iteration(self):
+        self.fail("dump_unmarked", "case: iteration 2, depth 0: the chosen split is not marked")
+
+    def test_a_tree_that_is_not_the_chosen_splits_is_incomplete(self):
+        self.assertEqual(0, self.fixtures(), self.errors)
+        lines = dump_lines(os.path.join(self.target, "case"))
+        record = json.loads(lines[2])
+        record["tree"]["splits"] = []
+        lines[2] = json.dumps(record)
+
+        with self.assertRaisesRegex(runner.RunnerError, "iteration 1: the tree is not made of the chosen splits"):
+            runner.check_dump(lines, 3)
+
+
+class InstrumentationChangeTests(DumpTestCase):
+    def test_a_result_that_instrumentation_changed_fails_with_file_and_difference(self):
+        self.fail("dump_changes_model", "instrumentation changed the result: case/model.json: line ")
+
+    def test_dumps_that_differ_between_the_two_runs_fail(self):
+        with mock.patch.dict(os.environ, FAKE_COUNTER=self.path("counter")):
+            self.fail("dump_unstable", "not reproducible: case/dump.jsonl.gz: line 3")
+
+    def test_publish_refuses_a_case_that_asks_for_a_dump_without_one(self):
+        runs = [self.run_once([self.case()])[1] for _ in range(2)]
+
+        status = self.publish(*runs)
+
+        self.assert_nothing_written(status, 1, "no dumps of case")
+
+
+class InstrumentedImageTests(DumpTestCase):
+    def test_publish_refuses_dumps_of_another_image(self):
+        other = "sha256:" + "4" * 64
+
+        status = self.fixtures(instrumented_id=other)
+
+        self.assert_nothing_written(status, 2, f"expected {INSTRUMENTED_ID}", f"actual {other}")
+
+    def run_sh(self, docker_script, *arguments):
+        docker = self.path("bin", "docker")
+        write(docker, f'#!/bin/sh\necho "$@" >> "{self.path("docker.log")}"\n{docker_script}\n')
+        os.chmod(docker, 0o755)
+        environment = {**os.environ, "PATH": f"{os.path.dirname(docker)}{os.pathsep}{os.environ['PATH']}",
+                       "CATBOOST_REFERENCE_CACHE": self.path("cache")}
+        return subprocess.run([shutil.which("bash"), os.path.join(REFERENCE, "run.sh"), *arguments],
+                              env=environment, capture_output=True, text=True)
+
+    def test_run_sh_does_not_start_with_an_instrumented_image_other_than_the_locked_one(self):
+        lock = json.loads(read(os.path.join(REFERENCE, "reference.lock")))
+        locked = lock["instrumented"]["instrumented_image_id"]
+        other = "sha256:" + "2" * 64
+
+        result = self.run_sh(f'case "$*" in *instrumented*) echo {other};; *) echo {lock["image"]["image_id"]};; esac')
+
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertIn(f"expected {locked}", result.stderr)
+        self.assertIn(f"actual {other}", result.stderr)
+        self.assertEqual(["image", "image"], [line.split()[0] for line in read(self.path("docker.log")).splitlines()])
+
+    def test_run_sh_refuses_to_dump_into_the_repository(self):
+        result = self.run_sh("exit 1", "--dump", os.path.join(REFERENCE, "dumps"))
+
+        self.assertEqual(2, result.returncode)
+        self.assertIn("outside the repository", result.stderr)
+        self.assertFalse(os.path.exists(self.path("docker.log")))
+
+
+class StepModeTests(DumpTestCase):
+    def test_an_iteration_that_differs_after_a_state_fails_with_k_and_difference(self):
+        self.fail("step_differs", "case: step mode: k=2: iteration 3 differs", "line 3, column ")
+
+    def test_a_training_that_ignores_the_state_fails(self):
+        self.fail("step_from_scratch", "case: step mode: k=1: iteration 2 differs", '"iteration": 1')
+
+    def test_a_failure_to_train_from_a_state_fails_with_k_and_the_reference_message(self):
+        self.fail("state_error", "case: step mode: k=1: fit failed", "dump state: refused")
+
+
+class BadStateTests(DumpTestCase):
+    def test_a_reference_that_trains_from_a_damaged_state_fails(self):
+        self.fail("accept_bad_state", "case: bad state (cut inside a line): the reference trained")
+
+    def test_the_damaged_states_are_cut_damaged_and_foreign(self):
+        self.assertEqual(0, self.fixtures(), self.errors)
+        lines = dump_lines(os.path.join(self.target, "case"))
+        state = "".join(line + "\n" for line in lines[:3])
+
+        damaged = runner._damaged_states(lines, 2)
+
+        self.assertEqual(["cut inside a line", "a damaged record", "a header of other data"], list(damaged))
+        self.assertNotIn(state, damaged.values())
+        self.assertFalse(damaged["cut inside a line"].endswith("\n"))
+
+
+class DumpCheckModeTests(DumpTestCase):
+    def test_check_compares_another_build_without_the_dump(self):
+        self.assertEqual(0, self.fixtures(), self.errors)
+        before = tree(self.target)
+        _, first = self.run_once([self.case()], "sha256:" + "2" * 64)
+        _, second = self.run_once([self.case()], "sha256:" + "2" * 64)
+
+        status = self.main("check", "--first", first, "--second", second, "--committed", self.target)
+
+        self.assertEqual(0, status, self.errors)
+        self.assertEqual(before, tree(self.target))
+
+
+class InstrumentedLockTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = temporary.name
+        self.lock = os.path.join(self.root, "reference.lock")
+        self.content = {"image": {"image_id": IMAGE_ID, "published_digest": "sha256:published"},
+                        "description": ENVIRONMENT, "release_comparison": {"result": "match"}}
+        write(self.lock, json.dumps(self.content))
+        self.description = os.path.join(self.root, "description.json")
+        write(self.description, json.dumps({**ENVIRONMENT, "catboost": {**ENVIRONMENT["catboost"],
+                                                                        "binary_sha256": "e" * 64}}))
+        self.patch = os.path.join(self.root, "upstream.patch")
+        write(self.patch, "patch\n")
+
+    def lock_py(self, *arguments):
+        return subprocess.run([sys.executable, os.path.join(REFERENCE, "lock.py"), "--lock", self.lock, *arguments],
+                              capture_output=True, text=True)
+
+    def record(self, image_id=INSTRUMENTED_ID, base=IMAGE_ID):
+        return self.lock_py("instrumented", "--description", self.description, "--image-id", image_id,
+                            "--base-image-id", base, "--patch", self.patch)
+
+    def verify(self, **changes):
+        version = os.path.join(self.root, "version.txt")
+        write(version, f"Commit: {ENVIRONMENT['catboost']['sha']}\n")
+        arguments = {"description": self.description, "image-id": INSTRUMENTED_ID, "version-output": version,
+                     "patch": self.patch, "image-patch-sha256": hashlib.sha256(b"patch\n").hexdigest(), **changes}
+        return self.lock_py("verify", "--instrumented",
+                            *(text for key, value in arguments.items() for text in (f"--{key}", value)))
+
+    def test_adds_the_section_and_leaves_the_rest(self):
+        result = self.record()
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        content = json.loads(read(self.lock))
+        self.assertEqual({"instrumented_tag": "v1.2.10-instrumented", "instrumented_image_id": INSTRUMENTED_ID,
+                          "instrumented_base_image_id": IMAGE_ID, "instrumented_binary_sha256": "e" * 64,
+                          "instrumented_patch_sha256": hashlib.sha256(b"patch\n").hexdigest(),
+                          "instrumented_published_digest": None}, content.pop("instrumented"))
+        self.assertEqual(self.content, content)
+
+    def test_refuses_an_image_built_on_another_base(self):
+        result = self.record(base="sha256:" + "2" * 64)
+
+        self.assertEqual(1, result.returncode)
+        self.assertNotIn("instrumented", json.loads(read(self.lock)))
+
+    def test_keeps_the_record_of_a_published_instrumented_image(self):
+        self.record()
+        content = json.loads(read(self.lock))
+        content["instrumented"]["instrumented_published_digest"] = "sha256:published"
+        write(self.lock, json.dumps(content))
+
+        result = self.record(image_id="sha256:" + "5" * 64)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(content, json.loads(read(self.lock)))
+
+    def test_verify_accepts_the_recorded_image_and_names_what_differs(self):
+        self.record()
+
+        self.assertEqual(0, self.verify().returncode, self.verify().stderr)
+        for change, field in (({"image-id": "sha256:other"}, "instrumented.instrumented_image_id"),
+                              ({"image-patch-sha256": "f" * 64}, "upstream.patch in the image")):
+            with self.subTest(field=field):
+                result = self.verify(**change)
+
+                self.assertEqual(1, result.returncode)
+                self.assertIn(f"mismatch: {field}", result.stderr)
+
+
 class CommittedDescriptionTests(unittest.TestCase):
     def test_every_committed_description_is_valid_and_has_fixtures(self):
         cases = os.path.join(REFERENCE, "cases")
@@ -492,6 +857,23 @@ class CommittedDescriptionTests(unittest.TestCase):
         for name in names:
             with self.subTest(name=name):
                 runner.validate_description(json.loads(read(os.path.join(cases, name))))
+
+    def test_every_committed_dump_is_complete_and_only_dump_cases_have_one(self):
+        cases = os.path.join(REFERENCE, "cases")
+        fixtures = os.path.join(os.path.dirname(REFERENCE), "tests", "TestData")
+        dumps = 0
+        for name in sorted(os.listdir(cases)):
+            with self.subTest(name=name):
+                description = json.loads(read(os.path.join(cases, name)))
+                case = os.path.join(fixtures, os.path.splitext(name)[0])
+
+                present = os.path.exists(os.path.join(case, "dump.jsonl.gz"))
+
+                self.assertEqual(description.get("dump", False), present)
+                if present:
+                    dumps += 1
+                    runner.check_dump(dump_lines(case), description["parameters"]["fit"]["iterations"])
+        self.assertEqual(2, dumps)
 
 
 if __name__ == "__main__":
