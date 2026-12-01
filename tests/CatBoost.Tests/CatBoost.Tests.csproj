@@ -26,6 +26,7 @@
     <ProjectReference Include="../../src/CatBoost/CatBoost.csproj" />
     <ProjectReference Include="../../src/CatBoost.Cli/CatBoost.Cli.csproj" />
     <ProjectReference Include="../../src/CatBoost.ML/CatBoost.ML.csproj" />
+    <ProjectReference Include="../CatBoost.Conformance/CatBoost.Conformance.csproj" />
   </ItemGroup>
 
 </Project>
