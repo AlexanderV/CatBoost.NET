@@ -73,13 +73,24 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 10
+type = "spike"
+title = "Чи допомагає Gortex орієнтуватися в upstream CatBoost"
+description = "Бере образ еталона зі story 1 і порівнює Gortex на upstream зі звичайним пошуком по коду, без встановлення в проєкт. Передає рішення власника продукту, чи підключати його, у story 7."
+verify = "Звіт порівнює відповіді обох способів на тих самих питаннях порту, а рішення власника продукту записане в Notes епіка."
+after = [1]
+hitl = true
+risk = "low"
+refine = true
+
+[[entry]]
 id = 7
 type = "story"
 title = "Every upstream test is registered"
-description = "Усі upstream-тести зафіксованої версії внесені в реєстр зі стабільними ID та повними полями. Передає чинну схему ID у story 8."
+description = "Усі upstream-тести зафіксованої версії внесені в реєстр зі стабільними ID та повними полями. Бере зі spike 10 рішення про Gortex, передає чинну схему ID у story 8."
 verify = "Команда повноти не знаходить upstream-тесту без ID, C++ джерела та статусу."
 covers = ["R5", "R10"]
-after = [1, 4]
+after = [1, 4, 10]
 hitl = false
 risk = "high"
 refine = true
