@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using NUnit.Framework;
@@ -32,6 +33,8 @@ public sealed class ConformanceCommand_Run_Tests
     private const string Succeeded = "conformance: ok";
     private const string Marker = " [exception_candidate]";
     private const string FirstSplit = "split:1:0";
+    private const string FirstSplitPath = "split[iteration=1,depth=0].";
+    private const string Unreadable = "<unreadable>";
 
     private static readonly IEnumerable<double?> NoErrors = [null, null, null];
 
@@ -703,6 +706,59 @@ public sealed class ConformanceCommand_Run_Tests
         run.Error[0].Should().NotContain(Marker);
     }
 
+    /// <summary>
+    /// The mark stays when the record of the split differs only in what follows from the equivalent choice,
+    /// also when the tree of the iteration record holds the chosen split.
+    /// </summary>
+    [TestCaseSource(nameof(DifferencesThatFollowFromTheChoice))]
+    public void Run_EquivalentChoiceWithWhatFollowsFromIt_IsMarked(RecordChange change)
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(HiggsDump);
+        ArrangeEquivalentChoice(workspace, change.OneCandidate);
+        var results = workspace.ResultFile(HiggsDump, Dump);
+        ConformanceWorkspace.EditDumpRecord(results, change.Record, change.Edit);
+
+        // Act
+        var run = workspace.Compare(HiggsDump);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var report = workspace.ReadReport(HiggsDump);
+        Divergences(report).Select(divergence => divergence.Path).Should().Contain(change.Path);
+        ((string?)report["status"]).Should().Be("failed");
+        ((bool)report["exception_candidate"]!).Should().BeTrue();
+        run.Error.Should().HaveCount(2);
+        run.Error[0].Should().EndWith(Marker);
+        run.Error[1].Should().Be(Failed);
+    }
+
+    /// <summary>
+    /// A difference of the split record that does not follow from the equivalent choice removes the mark.
+    /// </summary>
+    [TestCaseSource(nameof(DifferencesThatDoNotFollowFromTheChoice))]
+    public void Run_EquivalentChoiceWithAnotherDifferenceInTheRecord_IsNotMarked(RecordChange change)
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(HiggsDump);
+        ArrangeEquivalentChoice(workspace, change.OneCandidate);
+        var results = workspace.ResultFile(HiggsDump, Dump);
+        ConformanceWorkspace.EditDumpRecord(results, change.Record, change.Edit);
+
+        // Act
+        var run = workspace.Compare(HiggsDump);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var report = workspace.ReadReport(HiggsDump);
+        Divergences(report).Select(divergence => divergence.Path).Should().Contain(change.Path);
+        ((string?)report["status"]).Should().Be("failed");
+        ((bool)report["exception_candidate"]!).Should().BeFalse();
+        run.Error.Should().HaveCount(2);
+        run.Error[0].Should().StartWith("higgs-rmse-dump: failed at split, iteration 1: dump.jsonl.gz ").And.NotContain(Marker);
+        run.Error[1].Should().Be(Failed);
+    }
+
     // ----- Structure -----------------------------------------------------------------------------
 
     /// <summary>A missing file is named, at the stage of its kind.</summary>
@@ -961,6 +1017,83 @@ public sealed class ConformanceCommand_Run_Tests
         run.Error.Should().HaveCount(2);
         run.Error[1].Should().Be(Failed);
         First(workspace.ReadReport(name)).File.Should().Be(file);
+    }
+
+    /// <summary>
+    /// The content of a dump is UTF-8 without a byte order mark; the same text with a mark or in UTF-16 is
+    /// unreadable.
+    /// </summary>
+    [TestCase("utf-8")]
+    [TestCase("utf-16")]
+    [TestCase("utf-16BE")]
+    public void Run_DumpWithByteOrderMark_FailsAsUnreadable(string encoding)
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(HiggsDump);
+        workspace.CreateResults(HiggsDump);
+        ConformanceWorkspace.RecodeDump(workspace.ResultFile(HiggsDump, Dump), Encoding.GetEncoding(encoding));
+
+        // Act
+        var run = workspace.Compare(HiggsDump);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var report = workspace.ReadReport(HiggsDump);
+        Divergences(report).Select(divergence => (divergence.File, divergence.Path, divergence.Actual))
+            .Should().Equal((Dump, string.Empty, Unreadable));
+        run.Error.Should().HaveCount(2);
+        run.Error[1].Should().Be(Failed);
+    }
+
+    /// <summary>A tolerant cell of TSV followed by NUL characters is not a number and is compared exactly.</summary>
+    [TestCase("0.7647509296\0")]
+    [TestCase("0.7647509296\0\0")]
+    [TestCase("0.7647509299\0")]
+    public void Run_TolerantCellWithTrailingNul_FailsExactly(string actual)
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(Higgs);
+        workspace.CreateResults(Higgs);
+        ConformanceWorkspace.SetCell(workspace.ResultFile(Higgs, Predictions), "RawFormulaVal", 0, "0.7647509296", actual);
+
+        // Act
+        var run = workspace.Compare(Higgs);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var report = workspace.ReadReport(Higgs);
+        Divergences(report).Should().Equal(new Divergence("prediction", null, Predictions, "RawFormulaVal[0]", "0.7647509296", actual));
+        Errors(report["first_divergence"]!).Should().Equal(NoErrors);
+    }
+
+    /// <summary>
+    /// A value of model.json that cannot be read is a divergence, not an impossible run: every selected case
+    /// is compared and reported.
+    /// </summary>
+    [TestCase("\"boosting_options\"", "\"Plain\"", "\"\\ud800\"", TestName = "{m}(lone surrogate in a parameter)")]
+    [TestCase("\"oblivious_trees\"", "\"FloatFeature\"", "\"\\ud800\"", TestName = "{m}(lone surrogate in a split)")]
+    [TestCase("\"leaf_weights\"", "17", "1e4294967296", TestName = "{m}(huge exponent in a leaf weight)")]
+    [TestCase("\"boosting_options\"", "0.5", "1e4294967296", TestName = "{m}(huge exponent in a parameter)")]
+    public void Run_UnreadableValueOfTheModel_FailsAndReportsEveryCase(string anchor, string oldText, string newText)
+    {
+        // Arrange
+        using var workspace = new ConformanceWorkspace(Higgs, Adult);
+        workspace.CreateResults(Higgs, Adult);
+        ConformanceWorkspace.ReplaceAfter(workspace.ResultFile(Higgs, Model), anchor, oldText, newText);
+
+        // Act
+        var run = workspace.Compare(Higgs, Adult);
+
+        // Assert
+        run.ExitCode.Should().Be(1);
+        var report = workspace.ReadReport(Higgs);
+        ((string?)report["status"]).Should().Be("failed");
+        var first = First(report);
+        (first.File, first.Actual).Should().Be((Model, Unreadable));
+        ((string?)workspace.ReadReport(Adult)["status"]).Should().Be("passed");
+        run.Error.Should().HaveCount(2);
+        run.Error[0].Should().StartWith("higgs-rmse: failed at ").And.Contain(": model.json ").And.Contain("actual " + Unreadable);
+        run.Error[1].Should().Be(Failed);
     }
 
     /// <summary>Without case names an item of the results that is not a case fails; with names it is not looked at.</summary>
@@ -1597,6 +1730,94 @@ public sealed class ConformanceCommand_Run_Tests
         yield return Case("not the best bin, matching score", new Choice([gain, ("\"bins\"", "1.0808591205833997]", "1.26619553958]")], NotBest, true));
     }
 
+    private static IEnumerable<TestCaseData> DifferencesThatFollowFromTheChoice()
+    {
+        yield return InRecord("chosen flags of the candidates", false, "candidates[26].chosen", record =>
+        {
+            record["candidates"]![7]!["chosen"] = false;
+            record["candidates"]![26]!["chosen"] = true;
+        });
+        yield return InRecord("removed split", false, "removed", record => record["removed"] = JsonNode.Parse(
+            "{\"index\":0,\"split\":{\"type\":\"float\",\"feature\":26,\"bin\":5,\"border\":1.1256684}}"));
+        yield return InRecord("best bin and split of the one candidate", true, "candidates[7].best.split.border", record =>
+        {
+            var best = record["candidates"]![7]!["best"]!;
+            best["bin"] = 5;
+            best["split"]!["bin"] = 5;
+            best["split"]!["border"] = 0.95645833;
+        });
+        yield return Case("tree of the iteration, two candidates", new RecordChange(
+            false, "iteration:1", "iteration[1].tree.splits[0].feature", record => SetFirstTreeSplit(record, 26, 5, 1.1256684)));
+        yield return Case("tree of the iteration, one candidate", new RecordChange(
+            true, "iteration:1", "iteration[1].tree.splits[0].bin", record => SetFirstTreeSplit(record, 7, 5, 0.95645833)));
+    }
+
+    private static IEnumerable<TestCaseData> DifferencesThatDoNotFollowFromTheChoice()
+    {
+        const string Bins = "candidates[0].features[0].bins";
+        foreach (var one in new[] { false, true })
+        {
+            var of = one ? ", one candidate" : ", two candidates";
+            yield return InRecord("border of another candidate" + of, one, Bins + "[0][2]",
+                record => record["candidates"]![0]!["features"]![0]!["bins"]![0]![2] = 0.4500194);
+            yield return InRecord("bin number of another candidate" + of, one, Bins + "[0][1]",
+                record => record["candidates"]![0]!["features"]![0]!["bins"]![0]![1] = 9);
+            yield return InRecord("missing bin entry of another candidate" + of, one, Bins + " (length)",
+                record => record["candidates"]![0]!["features"]![0]!["bins"]!.AsArray().RemoveAt(7));
+            yield return InRecord("best bin of another candidate" + of, one, "candidates[0].best.bin",
+                record => record["candidates"]![0]!["best"]!["bin"] = 5);
+            yield return InRecord("distribution" + of, one, "distribution",
+                record => record["distribution"] = "Gumbel");
+            yield return InRecord("shortened candidates" + of, one, "candidates (length)",
+                record => record["candidates"]!.AsArray().RemoveAt(27));
+            yield return InRecord("missing score_stdev" + of, one, "score_stdev",
+                record => record.Remove("score_stdev").Should().BeTrue());
+            yield return InRecord("text as the score before the split" + of, one, "score_before_split",
+                record => record["score_before_split"] = "n/a");
+            yield return InRecord("text as a candidate score" + of, one, "candidates[0].best.score",
+                record => record["candidates"]![0]!["best"]!["score"] = "n/a");
+            yield return InRecord("null as a bin score" + of, one, Bins + "[0][3]",
+                record => record["candidates"]![0]!["features"]![0]!["bins"]![0]![3] = null);
+        }
+
+        // Between two candidates the best bin of neither follows from the choice.
+        yield return InRecord("best bin of a candidate of the choice, two candidates", false, "candidates[7].best.bin",
+            record => record["candidates"]![7]!["best"]!["bin"] = 5);
+        yield return InRecord("best split of a candidate of the choice, two candidates", false, "candidates[26].best.split.border",
+            record => record["candidates"]![26]!["best"]!["split"]!["border"] = 1.2135386);
+    }
+
+    private static TestCaseData InRecord(string name, bool oneCandidate, string path, Action<JsonObject> edit) =>
+        Case(name, new RecordChange(oneCandidate, FirstSplit, FirstSplitPath + path, edit));
+
+    private static void SetFirstTreeSplit(JsonObject iteration, int feature, int bin, double border)
+    {
+        var split = iteration["tree"]!["splits"]![0]!;
+        split["feature"] = feature;
+        split["bin"] = bin;
+        split["border"] = border;
+    }
+
+    /// <summary>
+    /// The first choice of the results is an equivalent one: another candidate with a matching gain (candidate
+    /// 26 for candidate 7) or another bin of candidate 7 with a matching drawn score.
+    /// </summary>
+    private static void ArrangeEquivalentChoice(ConformanceWorkspace workspace, bool oneCandidate)
+    {
+        var fixture = workspace.FixtureFile(HiggsDump, Dump);
+        var (anchor, oldText, newText) = oneCandidate
+            ? ("\"bins\"", "0.9548361892959663]", "1.149929002]")
+            : ("\"chosen\":false", "\"gain\":1.4786046692061867", "\"gain\":1.842053622");
+        ConformanceWorkspace.EditDump(fixture, FirstSplit, anchor, oldText, newText);
+        workspace.Rehash(HiggsDump, Dump);
+        workspace.CreateResults(HiggsDump);
+        var chosen = oneCandidate
+            ? "\"feature\":7,\"bin\":5,\"border\":0.95645833"
+            : "\"feature\":26,\"bin\":5,\"border\":1.1256684";
+        ConformanceWorkspace.EditDump(
+            workspace.ResultFile(HiggsDump, Dump), FirstSplit, "\"chosen\":{", "\"feature\":7,\"bin\":6,\"border\":1.2186778", chosen);
+    }
+
     private static void Apply(ConformanceWorkspace workspace, TolerantDistortion distortion, string value)
     {
         var (name, file, anchor, record) = distortion.Target;
@@ -1664,4 +1885,10 @@ public sealed class ConformanceCommand_Run_Tests
     /// and whether this is an equivalent choice.
     /// </summary>
     public sealed record Choice((string Anchor, string Old, string New)[] ReferenceScores, string Chosen, bool Marked);
+
+    /// <summary>
+    /// A further change of one record of the results after an equivalent choice (between two candidates or
+    /// two bins of one) and the path of a divergence that it gives.
+    /// </summary>
+    public sealed record RecordChange(bool OneCandidate, string Record, string Path, Action<JsonObject> Edit);
 }

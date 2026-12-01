@@ -128,6 +128,35 @@ internal sealed class ConformanceWorkspace : IDisposable
         WriteDump(path, lines);
     }
 
+    /// <summary>Changes the structure of one record of a dump; the numbers that stay keep their text.</summary>
+    public static void EditDumpRecord(string path, string record, Action<JsonObject> edit)
+    {
+        var lines = ReadDump(path);
+        var index = FindRecord(lines, record);
+        var json = JsonNode.Parse(lines[index])!.AsObject();
+        edit(json);
+        lines[index] = json.ToJsonString();
+        WriteDump(path, lines);
+    }
+
+    /// <summary>
+    /// Writes the same content of a dump in another encoding, after the byte order mark of that encoding.
+    /// </summary>
+    public static void RecodeDump(string path, Encoding encoding)
+    {
+        string text;
+        using (var reader = new StreamReader(new GZipStream(File.OpenRead(path), CompressionMode.Decompress)))
+        {
+            text = reader.ReadToEnd();
+        }
+
+        var preamble = encoding.GetPreamble();
+        preamble.Should().NotBeEmpty("the encoding has a byte order mark");
+        using var stream = new GZipStream(File.Create(path), CompressionLevel.Optimal);
+        stream.Write(preamble);
+        stream.Write(encoding.GetBytes(text));
+    }
+
     public static void RemoveDumpRecord(string path, string record)
     {
         var lines = ReadDump(path);

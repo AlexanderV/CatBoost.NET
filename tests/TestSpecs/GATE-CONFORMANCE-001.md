@@ -60,7 +60,7 @@ the `Ad22.Matches` tests are inputs of the rule of AD-22.
 ## 4. Test cases
 
 All tests are unit tests in tests/CatBoost.Tests/Unit/Conformance: `Ad22_Matches_Tests.cs` (T1-T2) and
-`ConformanceCommand_Run_Tests.cs` (T3-T50). `ConformanceWorkspace.cs` is a helper without tests: a
+`ConformanceCommand_Run_Tests.cs` (T3-T55). `ConformanceWorkspace.cs` is a helper without tests: a
 temporary repository root with copies of descriptions and fixtures.
 
 | ID | Test name | Technique | Input | Expected outcome | Source |
@@ -115,6 +115,11 @@ temporary repository root with copies of descriptions and fixtures.
 | T48 | `Run_FixturesWithoutDescription_IsImpossibleOnlyWithoutCaseNames`, `Run_SecondSelectedCaseBroken_WritesNothing` | unit | orphan fixtures; second case broken | exit 2, nothing written | S4 |
 | T49 | `Run_OutInsideAProtectedDirectory_IsImpossibleAndWritesNothing`, `Run_CaseNameThatLeadsIntoAProtectedDirectory_IsImpossible` | unit | `--out` into tests/TestData or reference | exit 2, root unchanged | S2 Never |
 | T50 | `Run_OutOverlappingResults_IsImpossibleAndKeepsTheResults` | unit | `--out` overlaps `--results` | exit 2, results unchanged | S4 |
+| T51 | `Run_EquivalentChoiceWithWhatFollowsFromIt_IsMarked` | unit | equivalent choice plus candidates' `chosen` flags, `removed`, `best.bin` and `best.split` of the one candidate, `tree.splits` of the iteration record | exit 1, marked | S3, S4 |
+| T52 | `Run_EquivalentChoiceWithAnotherDifferenceInTheRecord_IsNotMarked` | unit | equivalent choice (two candidates, one candidate) plus another candidate's border, bin number, bin entry or `best.bin`; `distribution`; `candidates` shortened; `score_stdev` missing; a score that is no number; between two candidates also `best.bin` or `best.split` of one of them | exit 1, not marked | S4 |
+| T53 | `Run_DumpWithByteOrderMark_FailsAsUnreadable` | unit | dump content with a UTF-8 BOM; UTF-16 LE and BE with a BOM | exit 1, one divergence of the whole file, `<unreadable>` | S4 |
+| T54 | `Run_TolerantCellWithTrailingNul_FailsExactly` | unit | NUL after a tolerant TSV number, equal to the reference or inside the tolerance | exit 1, exact divergence without errors | S4 |
+| T55 | `Run_UnreadableValueOfTheModel_FailsAndReportsEveryCase` | unit | model.json with a lone surrogate in a string; an exact number with exponent 4294967296; two selected cases | exit 1, `<unreadable>`, a report for each case | S4 |
 
 ## 5. Invariants
 
@@ -123,7 +128,7 @@ temporary repository root with copies of descriptions and fixtures.
 | INV-1 | No run changes tests/TestData or reference/ | T3, T7, T49 | S2 Never |
 | INV-2 | There is one tolerance, 1e-9 with `atol` 0, and no argument or description sets another | T5, T45, T46 | S2 Boundaries |
 | INV-3 | A run without data is never a success | T46-T48 | S2 Boundaries |
-| INV-4 | A divergence never passes silently, an equivalent choice included | T29, T30 | S3 |
+| INV-4 | A divergence never passes silently, an equivalent choice included | T29, T30, T51-T55 | S3 |
 
 ## 6. Existing tests
 
@@ -163,10 +168,12 @@ Readings chosen where the contract is silent or ambiguous:
 - `environment.conformance` values have no fixed format: the tests assert the keys and non-empty strings.
 - For a missing or extra tree, row, column or list element only the first (or the named) divergence is asserted where the contract does not say which further entries exist.
 - The plan's design note puts "dump state" at stage `tree`; the contract is more precise (header state is `preprocessing` or `quantization`, iteration state is `tree`) and is followed.
-- The equivalent-choice tests change only `chosen` of the split record, not the `chosen` flags of the candidates.
+- T29 and T30 change only `chosen` of the split record, not the `chosen` flags of the candidates; T51 covers the flags.
+- T53: an unreadable file is a divergence of the whole file (empty path). Its stage and `expected` text are not fixed and not asserted.
+- T55: the contract does not say whether an unreadable value is reported for the whole file or at its path, nor its stage: only the file and `actual` = `<unreadable>` are asserted.
 
 Not covered:
 
-- `--out` through a symbolic link: creating one needs elevated rights on Windows.
+- `--out` through a symbolic link, also with `..` in its target, and a result file that is a link to nowhere: creating a link needs elevated rights on Windows.
 - The console entry point (search for CatBoost.sln) and the length at which long values are truncated.
 - Acceptance criterion "AGENTS.md names the command": documentation, not a test.
