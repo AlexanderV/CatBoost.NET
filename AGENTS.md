@@ -26,6 +26,7 @@
 
 - TODO (S0): команди build, test і conformance для .NET; .NET SDK 10.0.404 у `global.json`. Доки команди немає, не вигадуй її.
 - Еталон (деталі в `reference/README.md`): `reference/build.sh` збирає образ `catboost-reference:v1.2.10` (з порожнім кешем близько 22 хв), `reference/verify.sh` звіряє його з `reference/reference.lock`, `reference/compare.sh` звіряє з CLI релізу, тести звірки: `python3 -m unittest discover reference/compare`. `reference.lock` і `compare/report.md` пишуть скрипти; вручну агент записує лише `image.published_digest`.
+- Reference runner: `reference/run.sh [<опис.json>...]` (без аргументів усі з `reference/cases/`) двічі виконує описи еталоном і пише golden fixtures у `tests/TestData/`; `reference/run.sh --image <ref>` лише порівнює іншу збірку з закоміченими. Тести runner: `python3 -m unittest discover reference/runner`. Формати опису та маніфесту в `reference/README.md`.
 - Upstream-код на зафіксованому коміті лежить в образі: `/opt/catboost-reference/src` (дерево збірки поряд у `build`). Копія на хост, у порожній каталог поза репозиторієм: `docker run --rm catboost-reference:v1.2.10 tar -C /opt/catboost-reference/src -cf - . | tar -C <каталог> -xf -`.
 - Пам'яті 16 ГБ для збірки еталона вистачає (пік близько 4 ГБ при 8 компіляціях).
 - Образ у `ghcr.io` публікує лише власник продукту з Windows (`reference/publish.sh`); `docker login` не виконуй.
@@ -42,7 +43,7 @@
 
 ## Тести
 
-- Тести пиши й коміть до реалізації, в окремій сесії, яка не читає C# реалізацію; вони мають падати. Сесія реалізації не змінює тести, TestSpec і fixtures своєї story (AD-18).
+- Тести пиши й коміть до реалізації, в окремій сесії, яка не читає C# реалізацію; вони мають падати. Сесія реалізації не змінює тести, TestSpec і fixtures своєї story (AD-18). Виняток: на Python-тести в `reference/` це не поширюється (рішення епіка S0, 2026-12-01).
 - Кожен тест виводиться з `tests/TestSpecs/{AREA-NAME-NNN}.md`, а той посилається на вимогу постановки або upstream-код чи тест.
 - У `tests/CatBoost.Tests` одна техніка на каталог: `Unit/<Area>`, `Properties`, `Metamorphic`, `Algebraic`, `Combinatorial`, `Fuzzing`, `Snapshots`, `Architecture`. Порівняння з еталоном лише в `tests/CatBoost.Conformance`, заміри швидкості лише в `benchmarks/`. Не змішуй техніки в одному файлі.
 - Unit-тести: один канонічний файл `{Class}_{Method}_Tests.cs`, методи `Method_Scenario_ExpectedResult`, Arrange-Act-Assert, file-scoped namespace за каталогом.

@@ -38,6 +38,9 @@ Linux x64 (WSL2 Ubuntu 24.04), Docker з buildx, bash, python3, curl, мереж
 | `reference/verify.sh` | звіряє `reference.lock` з описом образу та версією бінарника; `--image <ref>` перевіряє інший образ |
 | `reference/compare.sh` | звіряє збірку з офіційним CLI релізу, пише `compare/report.md` і результат у lock |
 | `python3 -m unittest discover reference/compare` | тести самої звірки |
+| `reference/run.sh [<опис.json>...]` | виконує описи (без аргументів усі з `cases/`) і пише golden fixtures у `tests/TestData/` |
+| `reference/run.sh --image <ref> [<опис.json>...]` | повторює запуски на іншій збірці та лише порівнює з закоміченими fixtures |
+| `python3 -m unittest discover reference/runner` | тести runner (без Docker: CLI замінений заглушкою) |
 
 Запуск еталона:
 
@@ -45,6 +48,76 @@ Linux x64 (WSL2 Ubuntu 24.04), Docker з buildx, bash, python3, curl, мереж
 docker run --rm catboost-reference:v1.2.10 catboost --version
 docker run --rm --volume "$PWD:/work" catboost-reference:v1.2.10 catboost fit ... -T 1
 ```
+
+## Reference runner
+
+`reference/run.sh` є єдиним способом створити чи змінити golden fixtures (AD-10); вручну їх не редагують. Він перевіряє, що image ID образу `catboost-reference:v1.2.10` той, що в `reference.lock`, і двічі, в окремих контейнерах без мережі, запускає `runner/runner.py` для всіх вибраних описів. Fixtures пишуться лише тоді, коли всі описи пройшли перевірку, обидва запуски вдалися та дали побайтово однакові результати (без допусків); інакше `tests/TestData/` не змінюється. Fixtures невибраних описів не чіпаються, а fixtures видаленого опису самі не зникають.
+
+Коди виходу: 0 успіх; 1 результати еталона неприйнятні (неочікуваний результат, запуски різняться, прогнози не відновлюються з листків); 2 запуск неможливий (некоректний опис, інший SHA-256 входу, чужий образ). Помилка самого Docker дає його код виходу.
+
+`--image <ref>` призначений для перевірки щойно зібраного образу: `reference.lock` не читається і не переписується, `tests/TestData/` не змінюється, а результати порівнюються з закоміченими. Відрізнятися можуть лише `reference.image_id` та `reference.binary_sha256` у маніфесті. `build.sh` перевішує тег `catboost-reference:v1.2.10`, тому свіжу збірку для порівняння ставлять під власним тегом: `docker build --no-cache --tag catboost-reference:fresh reference`, потім `reference/run.sh --image catboost-reference:fresh`.
+
+### Опис тест-кейсу
+
+Файл `cases/<case>.json`; `<case>` (a-z, 0-9, `-`, `_`) стає назвою каталогу fixtures. Усі поля обов'язкові, невідомі поля й повтори є помилкою. Допусків в описі немає.
+
+```json
+{
+  "dataset": {
+    "name": "higgs",
+    "files": {
+      "learn": {"path": "catboost/pytest/data/higgs/train_small", "sha256": "<64 hex>"},
+      "test": {"path": "catboost/pytest/data/higgs/test_small", "sha256": "<64 hex>"},
+      "column_description": {"path": "catboost/pytest/data/higgs/train.cd", "sha256": "<64 hex>"}
+    }
+  },
+  "operation": "fit",
+  "parameters": {"fit": {"loss_function": "RMSE", "iterations": 20}, "prediction_types": ["RawFormulaVal"]},
+  "seed": 0,
+  "backend": "cpu",
+  "threads": 1,
+  "expected": {"outcome": "success"},
+  "comparison_policy": "ad22"
+}
+```
+
+| Поле | Значення |
+|---|---|
+| `dataset.files.*.path` | шлях відносно upstream-коду в образі (`/opt/catboost-reference/src`) |
+| `operation` | `fit`: `catboost fit`, потім `catboost calc` на `test` |
+| `parameters.fit` | параметри CLI: ключ `loss_function` стає `--loss-function`; значення є рядками або числами; `loss_function` обов'язковий. Ключі seed, потоків і backend та параметри з іменами файлів заборонені |
+| `parameters.prediction_types` | `--prediction-type` для `calc`; `RawFormulaVal` обов'язковий |
+| `seed`, `threads`, `backend` | `--random-seed`, `-T`, `--task-type`; backend лише `cpu` |
+| `expected.outcome` | `success` або `error` (`fit` чи `calc` має завершитися помилкою; аварійне завершення сигналом не рахується) |
+| `comparison_policy` | `ad22` |
+
+### Fixtures і маніфест
+
+`tests/TestData/<case>/`:
+
+| Файл | Вміст |
+|---|---|
+| `model.json` | JSON-модель еталона без мінливих полів: дерева, значення листків із повною точністю, `scale_and_bias`, повні параметри (`model_info.params`), історія метрик навчання (`model_info.training`) |
+| `predictions.tsv` | вихід `calc` як є (щонайбільше 10 значущих цифр) |
+| `leaf_indexes.tsv` | `SampleId` та номер листка кожного test-об'єкта в кожному дереві (`Tree=0`, …) |
+| `error.json` | лише для `expected.outcome = error`: `step`, `exit_code`, `message` (stderr від першого рядка `(<тип винятку>) …`, без backtrace); інших файлів результатів немає |
+| `manifest.json` | описано нижче |
+
+Листки дає C++ `calc` на копії `model.json`, де кожне значення листка замінене його номером, scale 1, bias 0, з `--eval-period 1`: номер є різницею сусідніх накопичених значень. Runner перевіряє, що за цими номерами та `leaf_values` відновлюються raw прогнози еталона в межах точності друку. Підтримуються лише симетричні дерева (`oblivious_trees`).
+
+Поля `manifest.json` (часу запуску немає, тому повторна генерація не дає diff):
+
+| Поле | Вміст |
+|---|---|
+| `case`, `dataset` | назва випадку та набору |
+| `reference` | `tag`, `sha`, `binary_reported_commit`, `binary_sha256`, `image_id` |
+| `environment` | `platform`, `compiler`, `simd`, `base_image`, `backends` з `describe.sh` образу |
+| `operation`, `backend`, `threads`, `seed`, `parameters`, `expected`, `comparison_policy` | з опису |
+| `inputs` | `path` і `sha256` кожного входу |
+| `commands` | повні аргументи кожної виконаної команди (`fit`, `calc`, `calc_leaves`) |
+| `leaf_model` | правило копії моделі для листків (`null` для випадку з помилкою) |
+| `excluded_model_fields` | мінливі поля, видалені з `model.json` (список `compare.EXCLUDED_MODEL_FIELDS`) |
+| `outputs` | SHA-256 кожного файлу fixtures, крім самого маніфесту |
 
 ## Як отримати та інструментувати upstream
 

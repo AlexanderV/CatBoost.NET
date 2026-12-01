@@ -1,0 +1,5 @@
+{
+ "step": "fit",
+ "exit_code": 1,
+ "message": "(TCatBoostException) catboost/private/libs/options/oblivious_tree_options.cpp:128: Maximum tree depth is 16"
+}

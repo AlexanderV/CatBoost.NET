@@ -1,0 +1,36 @@
+{
+  "dataset": {
+    "name": "querywise",
+    "files": {
+      "learn": {
+        "path": "catboost/pytest/data/querywise/train",
+        "sha256": "545a687611fdd52b3db01b811da2142d06266c3c462c8a58461b8087d72a5e98"
+      },
+      "test": {
+        "path": "catboost/pytest/data/querywise/test",
+        "sha256": "66dfcc21b9bf915d9aa3f2201079e52254f8257437514418bba4ab29c4faedf6"
+      },
+      "column_description": {
+        "path": "catboost/pytest/data/querywise/train.cd",
+        "sha256": "38ec72ec0a4de644ebb54cf317ad7255e0aceb89b8022263874abb46304c7838"
+      }
+    }
+  },
+  "operation": "fit",
+  "parameters": {
+    "fit": {
+      "loss_function": "YetiRank",
+      "iterations": 20
+    },
+    "prediction_types": [
+      "RawFormulaVal"
+    ]
+  },
+  "seed": 0,
+  "backend": "cpu",
+  "threads": 1,
+  "expected": {
+    "outcome": "success"
+  },
+  "comparison_policy": "ad22"
+}

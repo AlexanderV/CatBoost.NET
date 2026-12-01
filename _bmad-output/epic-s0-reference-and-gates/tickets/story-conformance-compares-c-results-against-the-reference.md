@@ -69,3 +69,4 @@ C# runner читає той самий опис тесту, а одна кома
 ## Notes
 
 - Перевірка понад критерії (високий ризик): окрема сесія звіряє правила порівняння з AD-22 пункт за пунктом.
+- From story 2: fixture predictions are calc output with at most 10 significant digits (rounding up to 5e-10 relative); full precision exists only for leaf values in model.json.

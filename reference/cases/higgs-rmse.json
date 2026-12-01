@@ -1,0 +1,36 @@
+{
+  "dataset": {
+    "name": "higgs",
+    "files": {
+      "learn": {
+        "path": "catboost/pytest/data/higgs/train_small",
+        "sha256": "7a45a0b5cd4701200036d3719ad350ab5a914d1497dba71ad01366dd349cf9ca"
+      },
+      "test": {
+        "path": "catboost/pytest/data/higgs/test_small",
+        "sha256": "0987d8e7c8a88ad15c23a2ca900573dc4f426ab6d66e0297758130f32ee9e666"
+      },
+      "column_description": {
+        "path": "catboost/pytest/data/higgs/train.cd",
+        "sha256": "5e74d6ea26fa9ede559bea2b46ed080705f8a4f6cbfd28ea099788d1cb8411f0"
+      }
+    }
+  },
+  "operation": "fit",
+  "parameters": {
+    "fit": {
+      "loss_function": "RMSE",
+      "iterations": 20
+    },
+    "prediction_types": [
+      "RawFormulaVal"
+    ]
+  },
+  "seed": 0,
+  "backend": "cpu",
+  "threads": 1,
+  "expected": {
+    "outcome": "success"
+  },
+  "comparison_policy": "ad22"
+}

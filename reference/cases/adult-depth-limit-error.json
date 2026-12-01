@@ -1,0 +1,37 @@
+{
+  "dataset": {
+    "name": "adult",
+    "files": {
+      "learn": {
+        "path": "catboost/pytest/data/adult/train_small",
+        "sha256": "56c68a51666de35a75f67b37ad9a23464d578fde8f0ead930f69b9b4281748d7"
+      },
+      "test": {
+        "path": "catboost/pytest/data/adult/test_small",
+        "sha256": "3399c554390c2ffe29086c328220a6f1aca607ddcc2fe9575eafed2506914297"
+      },
+      "column_description": {
+        "path": "catboost/pytest/data/adult/train.cd",
+        "sha256": "fef2b5df1e5cc60443c975ba362f177c6212ab8b89c36bd039fd8515be699251"
+      }
+    }
+  },
+  "operation": "fit",
+  "parameters": {
+    "fit": {
+      "loss_function": "Logloss",
+      "iterations": 20,
+      "depth": 17
+    },
+    "prediction_types": [
+      "RawFormulaVal"
+    ]
+  },
+  "seed": 0,
+  "backend": "cpu",
+  "threads": 1,
+  "expected": {
+    "outcome": "error"
+  },
+  "comparison_policy": "ad22"
+}
