@@ -124,6 +124,8 @@ flowchart TD
 - **Prevents:** порівняння з різними збірками еталона.
 - **Rule:** еталон збирається з зафіксованого SHA в контейнері Linux x64 (образ за digest, рівень SIMD і кількість потоків записуються з результатами), і golden fixtures створюються лише там. C# перевіряється за AD-22 на всіх підтримуваних платформах за тими самими критеріями.
 - **Why:** рішення власника продукту; без однієї еталонної збірки очікувані значення не відтворюються.
+- **Відмінність від release CI:** еталон збирається на `ubuntu:24.04` (glibc 2.39) з clang 18 із репозиторію Ubuntu, лише CPU (AD-2). Release CI upstream збирає на manylinux2014 (glibc 2.17) і публікує збірку з CUDA; CI-образ upstream не використовується (рішення власника продукту, 2026-11-30).
+- **Звірка з релізом:** 2026-12-01 еталонна збірка та офіційний CLI `catboost-linux-x86_64-1.2.10` (`--task-type CPU`, 1 потік) на п'яти наборах (Logloss, RMSE, MultiClass, QueryRMSE, YetiRank) дали збіг моделей і прогнозів, найбільша відносна різниця 0; прогнози `calc` порівняні з точністю друку (10 значущих цифр). Звіт: [`reference/compare/report.md`](../../reference/compare/report.md).
 - [ADOPTED]
 
 ### AD-5 — Швидкість вільна в межах критеріїв відповідності
@@ -315,7 +317,7 @@ flowchart TD
 | Name | Version |
 |---|---|
 | Еталон CatBoost | `v1.2.10`, коміт `b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084` |
-| Збірка еталона | CMake + Conan 2, clang 18 (як у release CI для Linux) |
+| Збірка еталона | `ubuntu:24.04` за digest, clang 18.1.3 і lld із репозиторію Ubuntu, CMake 3.28.3, Ninja 1.11.1, Conan 2.35.0, CPU-only; release CI upstream: manylinux2014 (glibc 2.17), збірка з CUDA (AD-4); версії зафіксовані в `reference/reference.lock` |
 | .NET SDK | 10.0.404 (остання на 2026-11-10; у WSL встановлений, у Windows 10.0.301; треба закріпити в `global.json`) |
 | Target framework | `net10.0` (LTS, підтримка до 2028-11-14) |
 | NUnit | 5.0.0 |
