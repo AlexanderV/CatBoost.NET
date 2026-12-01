@@ -43,7 +43,7 @@
 
 ## Тести
 
-- Тести пиши й коміть до реалізації, в окремій сесії, яка не читає C# реалізацію; вони мають падати. Сесія реалізації не змінює тести, TestSpec і fixtures своєї story (AD-18).
+- Тести пиши й коміть до реалізації, в окремій сесії, яка не читає C# реалізацію; вони мають падати. Сесія реалізації не змінює тести, TestSpec і fixtures своєї story (AD-18). Виняток: на Python-тести в `reference/` це не поширюється (рішення епіка S0, 2026-12-01).
 - Кожен тест виводиться з `tests/TestSpecs/{AREA-NAME-NNN}.md`, а той посилається на вимогу постановки або upstream-код чи тест.
 - У `tests/CatBoost.Tests` одна техніка на каталог: `Unit/<Area>`, `Properties`, `Metamorphic`, `Algebraic`, `Combinatorial`, `Fuzzing`, `Snapshots`, `Architecture`. Порівняння з еталоном лише в `tests/CatBoost.Conformance`, заміри швидкості лише в `benchmarks/`. Не змішуй техніки в одному файлі.
 - Unit-тести: один канонічний файл `{Class}_{Method}_Tests.cs`, методи `Method_Scenario_ExpectedResult`, Arrange-Act-Assert, file-scoped namespace за каталогом.
