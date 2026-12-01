@@ -185,6 +185,9 @@
           "CatBoost": "[1.0.0, )"
         }
       },
+      "catboost.conformance": {
+        "type": "Project"
+      },
       "catboost.core": {
         "type": "Project"
       },

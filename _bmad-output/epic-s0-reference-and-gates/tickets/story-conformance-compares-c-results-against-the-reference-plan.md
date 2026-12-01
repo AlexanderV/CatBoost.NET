@@ -1,0 +1,98 @@
+---
+title: 'Conformance compares C# results against the reference'
+type: feature
+ticket: '6'
+created: '2026-12-01'
+status: in-progress
+baseline_revision: 'b1b327460733cf7d6dc129e3c08dcd31fc6fd0db'
+route: 'full'
+route_source: 'auto'
+risk: 'high'
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context:
+  - '{project-root}/_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md'
+  - '{project-root}/reference/README.md'
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** Немає місця, де C#-результати порівнюються з еталоном за AD-22, тож наступні зрізи не мають чим довести відповідність.
+
+**Approach:** `tests/CatBoost.Conformance` стає консольним C# runner: читає ті самі `reference/cases/*.json`, еталонні fixtures і каталог результатів C#, порівнює їх за AD-22 в одному місці, зберігає сирі результати, середовище, тип порівняння та diff і називає першу розбіжність за стадіями. У S0 «результати C#» це копії виходів еталона.
+
+## Boundaries & Constraints
+
+**Always:**
+- Відносний допуск 1e-9 (`atol` = 0) заданий однією константою; ні опис, ні аргументи, ні API порівняння його не приймають.
+- З допуском лише те, що називає AD-22 (оцінки сплітів, approx, значення листків, `scale_and_bias`, прогнози, ймовірності, метрики); NaN та ±Inf збігаються за видом. Усе інше, зокрема невідоме поле, точно: жодна частина артефакту не лишається непорівняною.
+- Перша розбіжність (рішення власника продукту, 2026-12-01): спершу ітерація, потім стадія §6.2. Спільне для моделі (preprocessing, quantization, CTR) іде перед ітераціями; далі для кожного дерева split, leaf estimation, tree; прогнози й метрики після всіх дерев.
+- Перевірка без даних, некоректний опис чи fixture, що не збігається з маніфестом, дають помилку, а не успіх.
+- Контракт, потім червоні тести й TestSpec в окремій сесії, потім реалізація (AD-18); коментарі, повідомлення та TestSpec англійською.
+
+**Never:** шлях запису в `tests/TestData/` чи `reference/`; C#-алгоритми та обчислення очікуваних значень; калібрування `atol`; матриця AOT, без AVX2, Windows-conformance (S1); крок CI (story 9); зміни `reference/`, fixtures, наявних тестів і гейтів; нові пакети.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| Збіг | без `--results` (копії fixtures) або тотожний каталог | звіт на кожен випадок, `conformance: ok` | exit 0 |
+| Точна величина | інший спліт, листок об'єкта, кількість дерев, умова помилки, стан RNG | випадок падає зі стадією, шляхом, expected, actual | exit 1 |
+| Допуск | число всередині / поза 1e-9 | проходить / падає з індексом, абсолютною, відносною та ULP-похибкою | exit 0 / 1 |
+| Особливі значення | NaN, +Inf, -Inf проти іншого виду чи числа | падає; однаковий вид проходить | exit 1 |
+| Рівнозначний вибір | інший спліт, еталонні оцінки в дампі в межах допуску | падає з позначкою `exception_candidate` | exit 1 |
+| Структура | бракує чи є зайвий файл, рядок, поле, елемент; success замість error | падає з назвою | exit 1 |
+| Неможливий запуск | немає описів чи fixtures, невідоме поле опису, інший `comparison_policy`, SHA-256 fixture не з маніфесту, `--out` у захищеному каталозі | повідомлення `error: …` | exit 2 |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `tests/CatBoost.Conformance/CatBoost.Conformance.csproj` -- порожній проєкт без SDK тестів; стане `Exe`
+- `tests/CatBoost.Tests/CatBoost.Tests.csproj`, `packages.lock.json` -- додати посилання на Conformance (зміна конфігурації збірки, погоджується в MR)
+- `reference/runner/runner.py` -- перевірка опису, список мінливих полів, написання маніфесту; лише читати, C# перевіряє опис незалежно
+- `reference/README.md` -- формати опису, fixtures, маніфесту, дампа (версія 1)
+- `reference/instrumented/upstream.patch` (~860-960) -- `gain` вирішує вибір між кандидатами, розіграна оцінка біна `bins[][4]` між бінами одного кандидата; лише читати
+- `tests/TestData/<case>/` -- 8 випадків: `model.json` (`oblivious_trees`, `features_info`, `ctr_data`, `scale_and_bias`, `model_info`), `predictions.tsv` (10 значущих цифр), `leaf_indexes.tsv`, `error.json`, `dump.jsonl.gz` (2)
+- `registry/findings.json`, `tests/TestSpecs/_template.md`, `AGENTS.md` («TODO (S0)»)
+
+## Tasks & Acceptance
+
+**Execution:** гілка `story/s0-6-conformance` від `master`.
+
+- [ ] `tests/CatBoost.Conformance/` -- контракт: сигнатури та заглушки; посилання з `CatBoost.Tests`
+- [ ] Окрема тестова сесія: `tests/TestSpecs/GATE-CONFORMANCE-001.md`, `tests/CatBoost.Tests/Unit/Conformance/*_Tests.cs` -- кожен рядок матриці; спотворення лише в тимчасових копіях; червоний коміт
+- [ ] `tests/CatBoost.Conformance/` -- трасувальна куля `higgs-rmse` крізь команду, далі решта артефактів, дамп, рівнозначний вибір, звіт
+- [ ] `tests/CatBoost.Conformance/README.md`, `AGENTS.md` -- команда, коди виходу, формат результатів і звіту, класифікація полів; прибрати TODO (S0)
+- [ ] `registry/findings.json` -- `predictions.tsv` має 10 цифр і з'їдає до половини допуску (переглянути в S1)
+- [ ] Окрема сесія звіряє правила порівняння з AD-22 пункт за пунктом
+
+**Acceptance Criteria:**
+- Given опис reference runner, when виконано conformance, then у `artifacts/conformance/<case>/` лежать сирі результати та звіт із середовищем, SHA еталона, параметрами, типом порівняння, статусом і diff
+- Given незмінені fixtures, when виконано одну команду, then exit 0 і `git status` не показує змін у `tests/TestData/`
+- Given розбіжності на кількох стадіях, when виконано conformance, then звіт називає першу за погодженим порядком
+- Given новий агент, when читає `AGENTS.md`, then знаходить команду conformance
+
+## Implementation Notes
+
+## Plan Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+- Команда: `dotnet run --project tests/CatBoost.Conformance -- [--results <dir>] [--out <dir>] [<case>…]`; `<dir>/<case>/` має ту саму розкладку, що fixtures без маніфесту. Консольний застосунок, а не NUnit-проєкт: приймає каталог результатів, а в S1 викликатиме C#-рушій.
+- Стадії: borders і `features_info` це quantization; `ctr_data` CTR; кандидати й спліти split; `leaf_values`, `leaf_weights`, `scale_and_bias` leaf estimation; кількість і форма дерев, листки об'єктів, стан дампа tree; `predictions.tsv` prediction; `model_info.training` metric; `model_info.params` і `error.json` preprocessing.
+- Рівнозначність: між кандидатами порівнюється `gain` найкращих бінів, у межах кандидата розіграна оцінка біна. Без дампа позначки немає, випадок просто падає.
+
+## Verification
+
+**Commands:**
+- `dotnet build CatBoost.sln` -- expected: 0 warnings
+- `dotnet test CatBoost.sln` -- expected: усі проходять
+- `dotnet run --project tests/CatBoost.Conformance` -- expected: exit 0, 8 випадків
+- `python3 tests/Gates/check_duplicates.py && python3 tests/Gates/check_licenses.py && python3 -m unittest discover tests/Gates` -- expected: ok
