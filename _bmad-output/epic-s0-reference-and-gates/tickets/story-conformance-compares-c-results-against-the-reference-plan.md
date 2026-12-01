@@ -3,7 +3,7 @@ title: 'Conformance compares C# results against the reference'
 type: feature
 ticket: '6'
 created: '2026-12-01'
-status: built
+status: done
 baseline_revision: 'b1b327460733cf7d6dc129e3c08dcd31fc6fd0db'
 route: 'full'
 route_source: 'auto'
