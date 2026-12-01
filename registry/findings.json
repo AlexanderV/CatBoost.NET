@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "FND-001",
+      "unit": "GATE-LICENSE-001",
+      "title": "A license gate self-test assumes dotnet-stryker has no license record",
+      "description": "test_local_tool_needs_a_record in tests/Gates/test_check_licenses.py writes .config/dotnet-tools.json with dotnet-stryker 5.2.0 and expects a no-record violation. Once the repository installs that tool, registry/licenses.json must record it and the test fails. Until then dotnet-stryker is pinned only as a PackageVersion in Directory.Packages.props. A test session has to use a tool name the repository cannot have before .config/dotnet-tools.json is added.",
+      "source": null,
+      "upstream_test_id": null,
+      "date": "2026-12-01",
+      "status": "open",
+      "resolution": null
+    }
+  ]
+}

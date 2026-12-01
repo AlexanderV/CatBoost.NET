@@ -7,3 +7,6 @@
 - source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/story-the-runner-dumps-every-training-iteration-plan.md`
   summary: The dump and step mode do not carry `UsedFeaturesPerObject`, so per-object feature penalties may not repeat from a dumped state.
   evidence: maybe-false, medium if true (unverified). `Restore` in `reference_dump.h` restores `UsedFeatures` only. A step-mode run with `per_object_feature_penalties` would settle it.
+- source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/story-a-solution-builds-and-tests-with-strict-gates-plan.md`
+  summary: Verify.NUnit 33.8.0 from the spine Stack table cannot be used without a product owner decision before the first snapshot test.
+  evidence: A scratch build on 2026-12-01 failed with SponsorCheck SC021 and the package declares `OsmfEula.txt`, which is outside the allowed licenses. Options include an older MIT version, sponsoring, or another snapshot tool.

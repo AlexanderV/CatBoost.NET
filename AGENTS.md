@@ -3,7 +3,7 @@
 
 ## CatBoost.NET
 
-Повний порт CatBoost на C# (`net10.0`), не обгортка. Еталон поведінки, чисел і швидкості: upstream C++ `v1.2.10` (`b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084`). Коду ще немає. Вимоги: `docs/CatBoost_DotNet_Technical_Specification.md`. Рішення AD-1…AD-22, за якими пишеться код: `_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md`. Бібліотеку використовуватиме Seqeron (`D:/Prototype/Bio/Seqeron`, у WSL `/mnt/d/Prototype/Bio/Seqeron`).
+Повний порт CatBoost на C# (`net10.0`), не обгортка. Еталон поведінки, чисел і швидкості: upstream C++ `v1.2.10` (`b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084`). У `src/` поки порожній каркас без алгоритмів і публічного API. Вимоги: `docs/CatBoost_DotNet_Technical_Specification.md`. Рішення AD-1…AD-22, за якими пишеться код: `_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md`. Бібліотеку використовуватиме Seqeron (`D:/Prototype/Bio/Seqeron`, у WSL `/mnt/d/Prototype/Bio/Seqeron`).
 
 ## Політика
 
@@ -24,7 +24,11 @@
 
 ## Запуск і перевірка
 
-- TODO (S0): команди build, test і conformance для .NET; .NET SDK 10.0.404 у `global.json`. Доки команди немає, не вигадуй її.
+- .NET SDK 10.0.404 без roll-forward (`global.json`; у WSL `~/.dotnet/dotnet`). Build: `dotnet build CatBoost.sln` (будь-яке попередження є помилкою). Test: `dotnet test CatBoost.sln`.
+- Гейти (контракт у `tests/Gates/README.md`): один раз `npm ci --prefix tests/Gates`; дублікати `python3 tests/Gates/check_duplicates.py`; ліцензії `dotnet restore CatBoost.sln && python3 tests/Gates/check_licenses.py`; самотести гейтів на навмисних порушеннях `python3 -m unittest discover tests/Gates`.
+- Новий пакет: версія лише в `Directory.Packages.props`, закоміть оновлені `packages.lock.json` і додай запис у `registry/licenses.json`.
+- Шаблон TestSpec: `tests/TestSpecs/_template.md`; схема ID `AREA-NAME-NNN` і реєстри знахідок, обмежень та винятків: `registry/README.md`.
+- TODO (S0): команда conformance для .NET. Доки її немає, не вигадуй.
 - Еталон (деталі в `reference/README.md`): `reference/build.sh` збирає образ `catboost-reference:v1.2.10` (з порожнім кешем близько 22 хв), `reference/verify.sh` звіряє його з `reference/reference.lock`, `reference/compare.sh` звіряє з CLI релізу, тести звірки: `python3 -m unittest discover reference/compare`. `reference.lock` і `compare/report.md` пишуть скрипти; вручну агент записує лише `image.published_digest` та `instrumented.instrumented_published_digest`.
 - Reference runner: `reference/run.sh [<опис.json>...]` (без аргументів усі з `reference/cases/`) двічі виконує описи еталоном і пише golden fixtures у `tests/TestData/`; `reference/run.sh --image <ref>` лише порівнює іншу збірку з закоміченими. Тести runner: `python3 -m unittest discover reference/runner`. Формати опису та маніфесту в `reference/README.md`.
 - Дамп ітерацій: `reference/build-instrumented.sh` збирає `catboost-reference-instrumented:v1.2.10` (еталон плюс `reference/instrumented/upstream.patch`, без мережі), `reference/verify.sh --instrumented` його звіряє; `reference/run.sh` дампить описи з `"dump": true`, `reference/run.sh --dump <каталог поза репозиторієм> [<опис.json>...]` будь-які інші. Формат дампа та покроковий режим у `reference/README.md`.

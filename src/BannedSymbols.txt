@@ -1,0 +1,4 @@
+T:System.Random;Use the random number generators of CatBoost.Core ported from upstream (AD-6)
+T:System.Runtime.InteropServices.DllImportAttribute;Production code does not call native libraries (AD-10)
+T:System.Runtime.InteropServices.LibraryImportAttribute;Production code does not call native libraries (AD-10)
+T:System.Runtime.InteropServices.NativeLibrary;Production code does not call native libraries (AD-10)

@@ -1,0 +1,10 @@
+{
+  "name": "catboost-net-gates",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Pinned tools of the repository gates",
+  "devDependencies": {
+    "jscpd": "5.4.3"
+  }
+}

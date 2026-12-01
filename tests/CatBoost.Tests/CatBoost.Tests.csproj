@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="TngTech.ArchUnitNET.NUnit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/CatBoost.Core/CatBoost.Core.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Data/CatBoost.Data.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Model/CatBoost.Model.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Metrics/CatBoost.Metrics.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Features/CatBoost.Features.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Inference/CatBoost.Inference.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Training/CatBoost.Training.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Training.Cpu/CatBoost.Training.Cpu.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Analysis/CatBoost.Analysis.csproj" />
+    <ProjectReference Include="../../src/CatBoost/CatBoost.csproj" />
+    <ProjectReference Include="../../src/CatBoost.Cli/CatBoost.Cli.csproj" />
+    <ProjectReference Include="../../src/CatBoost.ML/CatBoost.ML.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -4,7 +4,7 @@
 
 **Неофіційний проєкт:** CatBoost.NET не пов'язаний з YANDEX LLC чи авторами CatBoost і не схвалений ними.
 
-**Стан:** є постановка задачі та архітектура, коду ще немає.
+**Стан:** є постановка задачі, архітектура, еталон та порожній каркас solution з гейтами; алгоритмів і публічного API ще немає.
 
 Вимоги та критерії приймання: [docs/CatBoost_DotNet_Technical_Specification.md](docs/CatBoost_DotNet_Technical_Specification.md).
 
@@ -29,6 +29,21 @@ npx skills experimental_install -a claude-code -y
 Команда відновлює скіли зафіксованих версій у `.claude/skills/` і створює службову теку `.agents/`. Обидві теки є в `.gitignore`. Команда `experimental_install` у `skills` CLI позначена як експериментальна.
 
 Після цього перезапустіть Claude Code і напишіть `bmad help`. Якщо BMAD запропонує доналаштування, напишіть `bmad setup`.
+
+## Збірка та перевірка
+
+Потрібні .NET SDK 10.0.404 (закріплений у `global.json`), Node.js 22 і Python 3.12.
+
+```bash
+npm ci --prefix tests/Gates
+dotnet build CatBoost.sln
+dotnet test CatBoost.sln
+python3 tests/Gates/check_duplicates.py
+python3 tests/Gates/check_licenses.py
+python3 -m unittest discover tests/Gates
+```
+
+Що перевіряє кожен гейт: [tests/Gates/README.md](tests/Gates/README.md).
 
 ## Мова
 

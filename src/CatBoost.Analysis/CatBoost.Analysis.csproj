@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../CatBoost.Training/CatBoost.Training.csproj" />
+    <ProjectReference Include="../CatBoost.Inference/CatBoost.Inference.csproj" />
+  </ItemGroup>
+
+</Project>
