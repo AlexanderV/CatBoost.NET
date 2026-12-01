@@ -64,12 +64,12 @@ context:
 
 **Execution:** гілка `story/s0-6-conformance` від `master`.
 
-- [ ] `tests/CatBoost.Conformance/` -- контракт: сигнатури та заглушки; посилання з `CatBoost.Tests`
-- [ ] Окрема тестова сесія: `tests/TestSpecs/GATE-CONFORMANCE-001.md`, `tests/CatBoost.Tests/Unit/Conformance/*_Tests.cs` -- кожен рядок матриці; спотворення лише в тимчасових копіях; червоний коміт
-- [ ] `tests/CatBoost.Conformance/` -- трасувальна куля `higgs-rmse` крізь команду, далі решта артефактів, дамп, рівнозначний вибір, звіт
-- [ ] `tests/CatBoost.Conformance/README.md`, `AGENTS.md` -- команда, коди виходу, формат результатів і звіту, класифікація полів; прибрати TODO (S0)
-- [ ] `registry/findings.json` -- `predictions.tsv` має 10 цифр і з'їдає до половини допуску (переглянути в S1)
-- [ ] Окрема сесія звіряє правила порівняння з AD-22 пункт за пунктом
+- [x] `tests/CatBoost.Conformance/` -- контракт: сигнатури та заглушки; посилання з `CatBoost.Tests`
+- [x] Окрема тестова сесія: `tests/TestSpecs/GATE-CONFORMANCE-001.md`, `tests/CatBoost.Tests/Unit/Conformance/*_Tests.cs` -- кожен рядок матриці; спотворення лише в тимчасових копіях; червоний коміт
+- [x] `tests/CatBoost.Conformance/` -- трасувальна куля `higgs-rmse` крізь команду, далі решта артефактів, дамп, рівнозначний вибір, звіт
+- [x] `tests/CatBoost.Conformance/README.md`, `AGENTS.md` -- команда, коди виходу, формат результатів і звіту, класифікація полів; прибрати TODO (S0)
+- [x] `registry/findings.json` -- `predictions.tsv` має 10 цифр і з'їдає до половини допуску (переглянути в S1)
+- [x] Окрема сесія звіряє правила порівняння з AD-22 пункт за пунктом
 
 **Acceptance Criteria:**
 - Given опис reference runner, when виконано conformance, then у `artifacts/conformance/<case>/` лежать сирі результати та звіт із середовищем, SHA еталона, параметрами, типом порівняння, статусом і diff
@@ -78,6 +78,13 @@ context:
 - Given новий агент, when читає `AGENTS.md`, then знаходить команду conformance
 
 ## Implementation Notes
+
+- Коміти: контракт `b432ea4`, червоні тести `d4b480a` (226 тестів, 224 червоні), реалізація `27ca030`.
+- Окрема сесія звірки з AD-22: пункти 1-3, 6, 7 чисті, 5 незастосовний у S0. Знайшла п'ять дефектів: позначка `exception_candidate` за сторонньої різниці в записі `split`; дамп із BOM чи UTF-16 проходив; число TSV з NUL проходило; нечитане значення давало exit 2; `--out` через посилання з `..` у цілі вів у fixtures. Контракт уточнено (`1fbea95`), червоні тести `5507937` (32 червоні з 37), виправлення `fe0338a`.
+- Тестів із символічними посиланнями немає (на Windows потрібні підвищені права); обидва такі випадки перевірені вручну на копії.
+- Лишається: позначка не звіряє split із `model.json` того самого вибору з дампом (різні нотації); gzip із дописаними байтами чи без трейлера читається, бо так поводиться `GZipStream`, а записи порівнюються повністю.
+- Windows x64 локально не перевірений.
+- Тести й TestSpec сесія реалізації не змінювала. Конфігурація збірки: `CatBoost.Conformance` став `Exe`, `CatBoost.Tests` посилається на нього (з `packages.lock.json`); це погоджується в MR.
 
 ## Plan Change Log
 
