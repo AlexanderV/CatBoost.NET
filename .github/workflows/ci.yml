@@ -64,6 +64,7 @@ jobs:
         run: dotnet restore CatBoost.sln --locked-mode
       # A failed gate does not hide the result of the next one.
       - name: Duplicate code
+        if: ${{ !cancelled() }}
         run: python3 tests/Gates/check_duplicates.py
       - name: Licenses
         if: ${{ !cancelled() }}

@@ -3,14 +3,14 @@ title: 'CI builds and tests every MR on Linux and Windows'
 type: feature
 ticket: '5'
 created: '2026-12-01'
-status: in-progress
-baseline_revision: '261e537'
+status: built
+baseline_revision: '261e5376bcf9fef84908a43458f0deb194b87cd6'
 route: 'oneshot'
 route_source: 'auto'
 risk: 'medium'
-review: ''
-review_source: ''
-lenses_ran: []
+review: 'quick'
+review_source: 'pinned'
+lenses_ran: ['quick']
 review_loop_iteration: 0
 context: []
 ---
@@ -38,6 +38,14 @@ context: []
 - Risk raised from `low` to `medium`: the owner will trust these checks when merging, so a falsely green job would matter.
 - No new repository tests: the criteria are observable only on real GitHub runs, so they are proven with `gh` on the story's pull request and on a throwaway probe pull request.
 - NuGet audit (note from story 4): left as is. A new advisory turns CI red; the fix is a package update, and any relaxation needs the product owner.
+- Evidence (2026-12-01): PR #11, run 46669528085: all three jobs green, 0 warnings and 2/2 tests on both platforms, both gate scripts `ok`, 99 gate self-tests and 54 + 21 reference tests passed. Probe PR #12, run 46671150852: both `build-test` jobs red, each log names `Probe_DeliberatelyBrokenTest_TurnsTheCheckRed`. The probe PR is closed and its branch deleted.
+
+## Review Triage Log
+
+Pass 1 (quick): high 0, medium 0, low 2, false 0, maybe-false 0.
+
+- low, patch: a failed restore skipped the duplicate code gate while the later gates still ran. The step now has `if: ${{ !cancelled() }}`.
+- low, rejected: a pull request retargeted to `master` gets no run until the next push or reopen. Rare here, and the fix (`edited` type) would rerun CI on every title or description edit.
 
 ## Verification
 
