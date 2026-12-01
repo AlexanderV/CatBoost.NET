@@ -151,6 +151,23 @@ Observed 2026-12-01: 226 tests, 224 failed, 2 passed, 0 skipped.
   32 test cases of `Ad22_Matches_Tests` and 192 of `ConformanceCommand_Run_Tests`.
 - The 2 passing tests are the existing architecture tests of ARCH-LAYERS-001.
 
+### Second red run
+
+Gaps found by a verification session; the contract was narrowed in 1fbea95 and T51-T55 were written without
+reading the C# code of Conformance. Tests committed in 5507937cce16487cee965a40f32827b3a6143ce6.
+Commands: `dotnet build CatBoost.sln` (0 warnings, 0 errors), then `dotnet test CatBoost.sln`.
+
+Observed 2026-12-01: 263 tests, 32 failed, 231 passed, 0 skipped.
+
+- T52, all 22 cases: `exception_candidate` is `true`, expected `false`.
+- T53, all 3 cases: exit code 0, expected 1.
+- T54, all 3 cases: exit code 0, expected 1.
+- T55, all 4 cases: exit code 2, expected 1. Run from the console, the same results give
+  `error: Cannot read incomplete UTF-16 JSON text as string with missing low surrogate.` (surrogate) and
+  `error: The exponent value in the specified JSON number is too large. (Parameter 'exponent')` (exponent).
+- T51, all 5 cases, passed: that behaviour already works and guards the narrowing of the mark.
+- The 226 tests of the first red run passed.
+
 ## 8. Assumptions and open questions
 
 Findings about wrong tests or sources go to `registry/findings.json`.
