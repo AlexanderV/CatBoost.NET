@@ -2,7 +2,7 @@
 
 - **ID:** GATE-BUILD-001
 - **Title:** Build gates: warnings, nullable, code style and SonarAnalyzer
-- **Status:** Red (tests committed and failing)
+- **Status:** Green
 - **Last updated:** 2026-12-01
 
 ## 1. Sources

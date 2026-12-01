@@ -2,7 +2,7 @@
 
 - **ID:** GATE-CLEAN-001
 - **Title:** A clean copy builds and tests without warnings, with pinned inputs
-- **Status:** Red (tests committed and failing)
+- **Status:** Green
 - **Last updated:** 2026-12-01
 
 ## 1. Sources

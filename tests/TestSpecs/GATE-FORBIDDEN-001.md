@@ -2,7 +2,7 @@
 
 - **ID:** GATE-FORBIDDEN-001
 - **Title:** Forbidden constructs and references under src/
-- **Status:** Red (tests committed and failing)
+- **Status:** Green
 - **Last updated:** 2026-12-01
 
 ## 1. Sources

@@ -2,7 +2,7 @@
 
 - **ID:** ARCH-LAYERS-001
 - **Title:** Layer direction of the projects under src/
-- **Status:** Red (tests committed and failing)
+- **Status:** Green
 - **Last updated:** 2026-12-01
 
 ## 1. Sources

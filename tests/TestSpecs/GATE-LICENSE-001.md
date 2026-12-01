@@ -2,7 +2,7 @@
 
 - **ID:** GATE-LICENSE-001
 - **Title:** check_licenses.py: every package and pinned tool has an allowed, recorded license
-- **Status:** Red (tests committed and failing)
+- **Status:** Green
 - **Last updated:** 2026-12-01
 
 ## 1. Sources
