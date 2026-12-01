@@ -3,7 +3,7 @@ title: 'A solution builds and tests with strict gates'
 type: feature
 ticket: '4'
 created: '2026-12-01'
-status: built
+status: done
 baseline_revision: '3e071c1e4e895376b04b1b3c861e5e8e5bb993c8'
 route: 'full'
 route_source: 'auto'

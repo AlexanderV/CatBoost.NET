@@ -3,7 +3,7 @@ title: 'The runner dumps every training iteration'
 type: feature
 ticket: '3'
 created: '2026-12-01'
-status: built
+status: done
 baseline_revision: '245b1f8cec0c738800a09274bfab83558fdce178'
 route: 'full'
 route_source: 'auto'
