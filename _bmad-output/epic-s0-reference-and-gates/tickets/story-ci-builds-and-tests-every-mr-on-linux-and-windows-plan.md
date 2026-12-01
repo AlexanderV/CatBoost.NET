@@ -3,7 +3,7 @@ title: 'CI builds and tests every MR on Linux and Windows'
 type: feature
 ticket: '5'
 created: '2026-12-01'
-status: built
+status: done
 baseline_revision: '261e5376bcf9fef84908a43458f0deb194b87cd6'
 route: 'oneshot'
 route_source: 'auto'
