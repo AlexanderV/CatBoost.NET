@@ -6,7 +6,7 @@
     "size_bytes": 3916810082,
     "unpacked_bytes": 2583455140,
     "no_cache_build_seconds": 1318,
-    "published_digest": null
+    "published_digest": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9"
   },
   "description": {
     "catboost": {

@@ -85,7 +85,7 @@ Upstream (шляхи відносно кореня upstream на зафіксо�
 - [x] `reference/compare/report.md` -- звіт: хеші обох бінарників і наборів, команди, по кожному набору кількість порівняних значень, найбільша відносна різниця, результат
 - [x] `reference/compare/test_compare.py` -- `compare.py` падає на зміненому спліті, значенні поза допуском, іншій кількості дерев і NaN проти числа
 - [x] `reference/publish.sh` -- для Git Bash на Windows: без файлів і токенів із WSL, перевіряє image ID, пушить, друкує digest; нічого не пише в репозиторій; має `--dry-run`
-- [ ] `reference/reference.lock` -- tag, SHA, конфігурація, компілятор, залежності, платформа, backends, SIMD, потоки, digest бази та образу, розмір, пік пам'яті, час, image ID, SHA-256 асета релізу та результат звірки
+- [x] `reference/reference.lock` -- tag, SHA, конфігурація, компілятор, залежності, платформа, backends, SIMD, потоки, digest бази та образу, розмір, пік пам'яті, час, image ID, SHA-256 асета релізу та результат звірки
 - [x] `_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md` -- AD-4, Stack і `updated`: еталон збирається на `ubuntu:24.04` з clang-18 із репозиторію Ubuntu, CPU-only; release CI upstream використовує manylinux2014 (glibc 2.17) і публікує CUDA-збірку; вказати результат звірки з релізом
 - [x] `reference/README.md`, `AGENTS.md` -- як отримати upstream, зібрати, перевірити, звірити з релізом, опублікувати з Windows; відповідь про 16 ГБ
 
@@ -111,6 +111,7 @@ Upstream (шляхи відносно кореня upstream на зафіксо�
 - GitHub does report a digest for the release asset now; it equals the SHA-256 pinned in `compare/cases.json`.
 
 - After review (commit `7217397`) the image was rebuilt with an empty cache: 1318 s, compile peak 3.96 GB, 4.9 MB swap sampled, image ID `sha256:4b91b729…`. The release comparison matched again; README, AGENTS.md and `reference.lock` carry the new figures. These supersede the figures above.
+- Published by the product owner (2026-12-01); `image.published_digest` = `sha256:4b91b729…`, equal to the image ID. A clean `docker:dind` daemon with no images and no credentials pulled it by digest and ran `catboost --version`; `verify.sh --image <digest ref>` passed. This closes the open items above (publication, digest, clean-daemon pull).
 
 ## Plan Change Log
 
