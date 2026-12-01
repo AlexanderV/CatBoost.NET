@@ -3,7 +3,7 @@ title: 'Conformance compares C# results against the reference'
 type: feature
 ticket: '6'
 created: '2026-12-01'
-status: in-review
+status: built
 baseline_revision: 'b1b327460733cf7d6dc129e3c08dcd31fc6fd0db'
 route: 'full'
 route_source: 'auto'
@@ -94,10 +94,12 @@ context:
 
 | # | Знахідка | Вердикт | Маршрут | Доказ і дія |
 |---|---|---|---|---|
-| 1 | Справді інший спліт названо стадією `quantization` чи `ctr` | high | intent_gap (разом з 2) | Відтворено на `higgs-rmse`: інший border в останньому дереві разом із `features_info` дає `failed at quantization`. `model.json` містить лише вжиті borders (111 з 111). Чекає рішення власника: заморожене правило ставить quantization і CTR перед ітераціями |
-| 2 | `exception_candidate` губиться, коли `model.json` результатів узгоджений з дампом | high | intent_gap (разом з 1) | За кодом `EquivalentChoice.Precedes`: будь-яка раніша позиція знімає позначку, а похідні `features_info`, `ctr_data`, `split_index` мають ранні позиції. Окремим запуском не відтворено |
-| 3 | Рядок розбіжності займає кілька рядків | low | patch, відкладено до рішення | Відтворено: `float_features` замінений числом друкує багаторядковий JSON; `JsonValues.Text` повертає сирий текст |
+| 1 | Справді інший спліт названо стадією `quantization` чи `ctr` | high | intent_gap (разом з 2) | Відтворено на `higgs-rmse`: інший border в останньому дереві разом із `features_info` дає `failed at quantization`. `model.json` містить лише вжиті borders (111 з 111). Власник вирішив (2026-12-01): похідні поля після всіх дерев; виправлено в `ffebc65`, `7632eb8` |
+| 2 | `exception_candidate` губиться, коли `model.json` результатів узгоджений з дампом | high | intent_gap (разом з 1) | За кодом `EquivalentChoice.Precedes`: будь-яка раніша позиція знімає позначку, а похідні `features_info`, `ctr_data`, `split_index` мають ранні позиції. Окремим запуском не відтворено; закрито тим самим виправленням, тест `Run_EquivalentChoiceWithTheDerivedFieldsOfTheModel_IsMarked` |
+| 3 | Рядок розбіжності займає кілька рядків | low | patch (виправлено в `c7c5ecf`) | Відтворено: `float_features` замінений числом друкує багаторядковий JSON; `JsonValues.Text` повертає сирий текст |
 | 4 | TestSpec змінено після реалізації | false | rejected | Коміт `03b404a` зробила друга тестова сесія (транскрипт), яка не читала `.cs` у `tests/CatBoost.Conformance/` |
+
+Прохід 2 (виправлення за вибором власника «точково»): окрема тестова сесія додала 11 червоних тестів (`b5c68a2`), реалізація виправила (`7632eb8`, `c7c5ecf`); одне твердження тестової сесії було неможливим (`FND-003`) і виправлено нею в `a34bd61`. Повний прогін: build без попереджень, 273 тести. Дельту виправлення я прочитав сам, другий незалежний review не запускався.
 
 ## Design Notes
 
