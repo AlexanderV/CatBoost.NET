@@ -4,7 +4,7 @@ import copy
 import math
 import unittest
 
-from compare import compare_models, compare_predictions
+from compare import compare_models, compare_predictions, printed_digits
 
 MODEL = {
     "features_info": {"float_features": [{"borders": [0.5, 1.5]}]},
@@ -129,6 +129,24 @@ class ComparePredictionsTests(unittest.TestCase):
     def test_missing_row_diverges(self):
         self.assert_first_divergence("SampleId\tRawFormulaVal\tClass\n0\t2.5\t1\n",
                                      "predictions row count", 2, 1)
+
+    def test_short_row_diverges(self):
+        self.assert_first_divergence("SampleId\tRawFormulaVal\tClass\n0\t2.5\t1\n1\n",
+                                     "predictions row 1 (columns)", 3, 1)
+
+    def test_empty_output_diverges(self):
+        self.assert_first_divergence("", "predictions header", ["SampleId", "RawFormulaVal", "Class"], None)
+
+
+class PrintedDigitsTests(unittest.TestCase):
+    def test_counts_significant_digits_of_tolerant_columns(self):
+        self.assertEqual(3, printed_digits(PREDICTIONS))
+
+    def test_short_row_is_skipped(self):
+        self.assertEqual(2, printed_digits("SampleId\tRawFormulaVal\tClass\n0\t2.5\t1\n1\n"))
+
+    def test_empty_output_has_no_digits(self):
+        self.assertEqual(0, printed_digits(""))
 
 
 if __name__ == "__main__":

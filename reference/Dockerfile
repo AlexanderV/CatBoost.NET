@@ -1,10 +1,13 @@
 # CatBoost reference build (CPU only, Linux x64). See reference/README.md.
 
-# ---- toolchain: pinned base image, pinned apt snapshot, pinned Conan ----
-FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b AS toolchain
+# The pinned base image, defined once: FROM uses it and the image reports it.
+ARG BASE_IMAGE=ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 
-# Keep in sync with the FROM line above; the image reports this value.
-ENV REFERENCE_BASE_IMAGE=ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b \
+# ---- toolchain: pinned base image, pinned apt snapshot, pinned Conan ----
+FROM ${BASE_IMAGE} AS toolchain
+
+ARG BASE_IMAGE
+ENV REFERENCE_BASE_IMAGE=${BASE_IMAGE} \
     REFERENCE_APT_SNAPSHOT=20261130T000000Z \
     REFERENCE_CONAN_VERSION=2.35.0 \
     REFERENCE_HOME=/opt/catboost-reference \

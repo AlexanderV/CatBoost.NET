@@ -55,6 +55,6 @@ fi
 docker tag "$local_image" "$target"
 docker push "$target"
 digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$target" |
-    grep -F "$repository@" | head -n 1)
+    grep -F "$repository@" | head -n 1) || true
 [[ -n $digest ]] || fail "docker reports no repository digest for $target"
 echo "published digest: $digest"

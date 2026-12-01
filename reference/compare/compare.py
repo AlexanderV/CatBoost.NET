@@ -159,10 +159,11 @@ def compare_predictions(expected, actual, comparison=None):
 def printed_digits(predictions):
     """Largest number of significant digits among the tolerant prediction columns."""
     rows = [line.split("\t") for line in predictions.splitlines()]
-    columns = [index for index, name in enumerate(rows[0]) if name.split(":")[0] in TOLERANT_COLUMNS]
+    header = rows[0] if rows else []
+    columns = [index for index, name in enumerate(header) if name.split(":")[0] in TOLERANT_COLUMNS]
     digits = 0
     for row in rows[1:]:
-        for column in columns:
+        for column in (column for column in columns if column < len(row)):
             mantissa = row[column].lower().split("e")[0]
             digits = max(digits, len("".join(c for c in mantissa if c.isdigit()).lstrip("0")))
     return digits
@@ -354,7 +355,7 @@ def main(argv=None):
         }
         cases = [run_case(case, specification["fit_arguments"], binaries, args.data, args.work)
                  for case in specification["cases"]]
-    except (RunError, OSError) as error:
+    except (RunError, OSError, ValueError) as error:
         print(f"compare: {error}", file=sys.stderr)
         return 2
 

@@ -35,12 +35,21 @@ def differences(expected, actual, path):
 
 
 def write(args):
-    """Records a finished build. Results bound to another image are discarded."""
+    """Records a finished build. Results bound to another image are discarded.
+
+    A lock that records a published image is the committed record of that image
+    and is never rewritten.
+    """
     try:
         previous = load(args.lock)
     except FileNotFoundError:
         previous = {}
     previous_image = previous.get("image", {})
+    published = previous_image.get("published_digest")
+    if published is not None:
+        print(f"{args.lock} was not rewritten: it records the published image {published}; "
+              "delete reference.lock to record this build")
+        return
     same_image = previous_image.get("image_id") == args.image_id
 
     wall_seconds = args.wall_seconds
@@ -55,11 +64,12 @@ def write(args):
             "size_bytes": args.size_bytes,
             "unpacked_bytes": args.unpacked_bytes,
             "no_cache_build_seconds": wall_seconds,
-            "published_digest": previous_image.get("published_digest") if same_image else None,
+            "published_digest": None,
         },
         "description": load(args.description),
         "release_comparison": previous.get("release_comparison") if same_image else None,
     })
+    print(f"recorded in {args.lock}")
 
 
 def comparison(args):

@@ -81,13 +81,13 @@ ninja -C /opt/catboost-reference/build catboost
 
 ## `reference.lock`
 
-Файл пишуть лише скрипти.
+Файл пишуть скрипти. Єдине значення, яке агент записує вручну, це `image.published_digest` (digest, переданий власником продукту після публікації).
 
 - `image`: репозиторій, тег, image ID, розмір (`size_bytes` з `docker image inspect`, `unpacked_bytes` з `du` всередині образу), час збірки з порожнім кешем, digest опублікованого образу.
 - `description`: те, що образ повідомляє про себе (`/opt/catboost-reference/describe.sh`): tag, SHA, конфігурація, компілятор, залежності, платформа, digest бази, backends, SIMD, потоки, пік пам'яті й час кроків збірки.
 - `release_comparison`: SHA-256 асета релізу та результат звірки.
 
-Нова збірка з іншим image ID скидає `published_digest` і `release_comparison`.
+Нова збірка з іншим image ID скидає `release_comparison`. Якщо в lock уже записаний `image.published_digest`, `build.sh` не переписує файл і повідомляє про це; щоб записати нову збірку, `reference.lock` видаляють.
 
 ## Публікація (лише власник продукту, Windows)
 
