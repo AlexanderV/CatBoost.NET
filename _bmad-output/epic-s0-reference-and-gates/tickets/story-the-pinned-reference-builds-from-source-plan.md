@@ -3,7 +3,7 @@ title: 'The pinned reference builds from source'
 type: feature
 ticket: '1'
 created: '2026-11-30'
-status: built
+status: done
 baseline_revision: '270040d70b246b043d26670baa2d2a4038393ad9'
 route: 'full'
 route_source: 'auto'
