@@ -2,7 +2,7 @@
 
 - **ID:** GATE-CONFORMANCE-001
 - **Title:** Conformance command: comparison of C# results with the golden fixtures by AD-22
-- **Status:** Draft
+- **Status:** Red
 - **Last updated:** 2026-12-01
 
 ## 1. Sources
@@ -137,7 +137,14 @@ Search before writing; do not duplicate.
 
 ## 7. Red run
 
-To be recorded after the commit of the tests.
+Tests committed in d4b480a77ef684dc0bfca5af27aa714351325294 on top of the contract b432ea4 (stubs only).
+Commands: `dotnet build CatBoost.sln` (0 warnings, 0 errors), then `dotnet test CatBoost.sln`.
+
+Observed 2026-12-01: 226 tests, 224 failed, 2 passed, 0 skipped.
+
+- All 224 failures are `System.NotImplementedException : The method or operation is not implemented.`:
+  32 test cases of `Ad22_Matches_Tests` and 192 of `ConformanceCommand_Run_Tests`.
+- The 2 passing tests are the existing architecture tests of ARCH-LAYERS-001.
 
 ## 8. Assumptions and open questions
 
