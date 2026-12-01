@@ -18,6 +18,12 @@ public static class Ad22
     /// <returns><see langword="true"/> when the values match.</returns>
     public static bool Matches(double expected, double actual)
     {
-        throw new NotImplementedException();
+        if (!double.IsFinite(expected) || !double.IsFinite(actual))
+        {
+            // CompareTo, unlike ==, treats two NaN values as equal.
+            return expected.CompareTo(actual) == 0;
+        }
+
+        return Math.Abs(expected - actual) <= RelativeTolerance * Math.Max(Math.Abs(expected), Math.Abs(actual));
     }
 }

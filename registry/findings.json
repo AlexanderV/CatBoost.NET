@@ -11,6 +11,17 @@
       "date": "2026-12-01",
       "status": "open",
       "resolution": null
+    },
+    {
+      "id": "FND-002",
+      "unit": "GATE-CONFORMANCE-001",
+      "title": "predictions.tsv of the reference carries 10 significant digits and uses up to half of the tolerance",
+      "description": "`catboost calc` prints at most 10 significant digits, so a value of predictions.tsv is rounded by up to 5e-10 relative, half of the AD-22 tolerance of 1e-9. A correct C# prediction compared with such a fixture has only the other half left, and one printed with full precision can fail for a difference that is within the tolerance against the unrounded reference value. Full precision exists only for leaf values in model.json. Review in S1, when C# produces its own predictions: either the fixtures get full precision or the comparison of predictions is decided by the product owner. The tolerance is not changed.",
+      "source": null,
+      "upstream_test_id": null,
+      "date": "2026-12-01",
+      "status": "open",
+      "resolution": null
     }
   ]
 }
