@@ -1,0 +1,80 @@
+name: CI
+
+# Every pull request to master. No path filters: a check that does not run proves nothing.
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+# Actions are pinned by commit; the version is in the comment.
+jobs:
+  build-test:
+    name: build-test (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+          - platform: windows-x64
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # One command per step: the Windows shell would not stop at a failed line.
+      - name: Restore
+        run: dotnet restore CatBoost.sln --locked-mode
+      - name: Build
+        run: dotnet build CatBoost.sln --no-restore -tl:off
+      - name: Test
+        run: dotnet test CatBoost.sln --no-build -tl:off
+
+  gates:
+    name: gates (linux-x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install gate tools
+        run: npm ci --prefix tests/Gates
+      - name: Restore
+        run: dotnet restore CatBoost.sln --locked-mode
+      # A failed gate does not hide the result of the next one.
+      - name: Duplicate code
+        if: ${{ !cancelled() }}
+        run: python3 tests/Gates/check_duplicates.py
+      - name: Licenses
+        if: ${{ !cancelled() }}
+        run: python3 tests/Gates/check_licenses.py
+      - name: Gate self-tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover tests/Gates
+      - name: Reference runner tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover reference/runner
+      - name: Reference comparison tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover reference/compare

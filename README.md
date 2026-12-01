@@ -45,6 +45,8 @@ python3 -m unittest discover tests/Gates
 
 Що перевіряє кожен гейт: [tests/Gates/README.md](tests/Gates/README.md).
 
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) запускає build і test на Linux x64 та Windows x64, а гейти й Python-тести на Linux x64 для кожного MR у `master`.
+
 ## Мова
 
 Спілкування з агентами та документація ведуться українською. Це задано в `_bmad/config.toml`.
