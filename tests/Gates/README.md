@@ -31,7 +31,7 @@ python3 tests/Gates/check_duplicates.py [--root <каталог>]
 - Вхід: усі файли `*.cs` під `<root>/src`, крім каталогів `bin/` та `obj/`, незалежно від `.gitignore`.
 - Поріг: клон має щонайменше 50 токенів і 5 рядків; будь-який клон падає, зокрема в межах одного файлу. Перейменовані копії (інші ідентифікатори чи літерали) не шукаються. Тести тримають помітний запас від порогу, бо межа залежить від токенізації `jscpd`.
 - Режим `jscpd` `weak`: коментарі не порівнюються, тому спільна шапка файлу не є клоном, а різні коментарі не ховають клон. Обмеження розміру файлу `jscpd` (1 МБ за замовчуванням) піднято.
-- `jscpd` читає копію вхідних файлів у тимчасовому каталозі, тому конфігурації та ignore-файли репозиторію не діють.
+- `jscpd` читає копію вхідних файлів у тимчасовому каталозі, тому конфігурації та ignore-файли репозиторію не діють. Маркери `jscpd:ignore` у копії знешкоджуються (номери рядків ті самі), тому коментарі `jscpd:ignore-start`/`ignore-end` клон не ховають.
 - Клони поза `src/` не перевіряються. Інстанціювання generic-типів чи методів клонами не є.
 - Порушення (код 1), по рядку на клон; шляхи відносно `--root` з `/`:
 
@@ -130,7 +130,7 @@ violation: <ecosystem> <name> <version> (<shipped|tool>): <code>: <поясне�
 | code style | усі проєкти | `error IDE....`; гарантовано діє `IDE0161` (namespace блоком замість file-scoped) |
 | SonarAnalyzer | усі проєкти | `error S...`; гарантовано діє `S108` (порожній вкладений блок) |
 | `System.Random`, `DllImport`, `LibraryImport`, `NativeLibrary` | проєкти під `src/` | `error RS0030` і назва (`Random`, `DllImport`, `LibraryImport`, `NativeLibrary`) |
-| посилання на `reference/`: `ProjectReference`, `Reference` з `HintPath`, `Compile`, `EmbeddedResource`, `Content`, `None`, `Analyzer`, чий шлях веде в `<root>/reference/` | проєкти під `src/` | `error CBN0001` з `reference/` у тексті |
+| посилання на `reference/`: `ProjectReference`, `Reference` з `HintPath`, `Compile`, `EmbeddedResource`, `Content`, `None`, `Analyzer`, `AdditionalFiles`, чий шлях веде в `<root>/reference/` | проєкти під `src/` | `error CBN0001` з `reference/` у тексті |
 | trim чи AOT-небезпечний виклик | проєкти під `src/`, крім `CatBoost.ML` | `error IL2...` або `error IL3...` |
 | залежність проти напрямку шарів | проєкти під `src/` | падає `dotnet test` (architecture-тест читає граф `ProjectReference`), а не build; у повідомленні обидва проєкти |
 

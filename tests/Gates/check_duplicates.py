@@ -23,6 +23,9 @@ MIN_LINES = 5
 
 GATES = Path(__file__).resolve().parent
 GENERATED_DIRECTORIES = {"bin", "obj"}
+# The prefix of the comments that make jscpd skip code, and a replacement that keeps lines and columns.
+IGNORE_MARKER = b"jscpd:ignore"
+DISARMED_MARKER = b"jscpd_ignore"
 
 
 class CannotCheck(Exception):
@@ -71,7 +74,7 @@ def run_jscpd(command: list[str], root: Path, sources: list[Path], work: Path) -
     for source in sources:
         target = tree / source
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(root / source, target)
+        target.write_bytes((root / source).read_bytes().replace(IGNORE_MARKER, DISARMED_MARKER))
     config = work / "config.json"
     config.write_text("{}\n", encoding="utf-8")
     report_directory = work / "report"

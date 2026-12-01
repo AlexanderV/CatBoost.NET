@@ -9,7 +9,7 @@
       <_ReferenceDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)reference/'))</_ReferenceDirectory>
     </PropertyGroup>
     <ItemGroup>
-      <_ProjectInput Include="@(ProjectReference);@(Reference);@(Reference->'%(HintPath)');@(Compile);@(EmbeddedResource);@(Content);@(None);@(Analyzer)" />
+      <_ProjectInput Include="@(ProjectReference);@(Reference);@(Reference->'%(HintPath)');@(Compile);@(EmbeddedResource);@(Content);@(None);@(Analyzer);@(AdditionalFiles)" />
       <_InputFromReference Include="@(_ProjectInput->'%(FullPath)')"
                            Condition="$([System.String]::new('%(FullPath)').StartsWith('$(_ReferenceDirectory)', System.StringComparison.OrdinalIgnoreCase))" />
     </ItemGroup>
