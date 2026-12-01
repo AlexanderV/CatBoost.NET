@@ -149,7 +149,9 @@ internal static class TsvComparer
         };
         const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint
             | NumberStyles.AllowExponent;
-        return double.TryParse(name, styles, CultureInfo.InvariantCulture, out number);
+        number = 0;
+        // .NET accepts NUL characters after a number.
+        return !name.Contains('\0') && double.TryParse(name, styles, CultureInfo.InvariantCulture, out number);
     }
 
     private static Position At(string file, string column)

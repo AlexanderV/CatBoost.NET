@@ -15,8 +15,11 @@ internal static class CaseComparer
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     /// <param name="fixture">The verified fixtures.</param>
-    /// <param name="results">The result files by name; a directory has a name that ends with '/'.</param>
-    public static CaseComparison Compare(Fixture fixture, IReadOnlyDictionary<string, byte[]> results)
+    /// <param name="results">
+    /// The result files by name; a directory has a name that ends with '/', and a file that cannot be
+    /// read has no content.
+    /// </param>
+    public static CaseComparison Compare(Fixture fixture, IReadOnlyDictionary<string, byte[]?> results)
     {
         var divergences = new List<Divergence>();
         IReadOnlyList<DumpRecord>? expectedDump = null;
@@ -40,17 +43,24 @@ internal static class CaseComparer
                 continue;
             }
 
-            if (file == Artifacts.Dump)
+            if (actual is null)
+            {
+                divergences.Add(Unreadable(file));
+            }
+            else if (file == Artifacts.Dump)
             {
                 expectedDump = ReadFixture(fixture, file, () => Dump.Read(expected!));
-                if (TryRead(divergences, file, () => Dump.Read(actual!), out actualDump))
+                var read = TryRead(divergences, file, () =>
                 {
-                    Dump.Compare(divergences, expectedDump, actualDump!);
-                }
+                    var records = Dump.Read(actual);
+                    Dump.Compare(divergences, expectedDump, records);
+                    return records;
+                }, out actualDump);
+                actualDump = read ? actualDump : null;
             }
             else
             {
-                CompareFile(divergences, fixture, file, expected!, actual!);
+                CompareFile(divergences, fixture, file, expected!, actual);
             }
         }
 
@@ -86,10 +96,12 @@ internal static class CaseComparer
                 break;
             case Artifacts.LeafIndexes or Artifacts.Predictions:
                 var table = ReadFixture(fixture, file, () => TsvComparer.Table.Parse(Utf8.GetString(expected)));
-                if (TryRead(divergences, file, () => TsvComparer.Table.Parse(Utf8.GetString(actual)), out var other))
+                TryRead(divergences, file, () =>
                 {
-                    TsvComparer.Compare(divergences, file, table, other!);
-                }
+                    var other = TsvComparer.Table.Parse(Utf8.GetString(actual));
+                    TsvComparer.Compare(divergences, file, table, other);
+                    return other;
+                }, out _);
 
                 break;
             default:
@@ -113,10 +125,12 @@ internal static class CaseComparer
         JsonComparer comparer)
     {
         var value = ReadFixture(fixture, file, () => ParseJson(expected));
-        if (TryRead(divergences, file, () => (JsonElement?)ParseJson(actual), out var other))
+        TryRead(divergences, file, () =>
         {
-            comparer.Compare(value, other!.Value);
-        }
+            var other = ParseJson(actual);
+            comparer.Compare(value, other);
+            return other;
+        }, out _);
     }
 
     private static JsonElement ParseJson(byte[] content) => JsonValues.Parse(Utf8.GetString(content));
@@ -134,7 +148,13 @@ internal static class CaseComparer
         }
     }
 
-    /// <summary>A result file that cannot be read is a divergence.</summary>
+    private static Divergence Unreadable(string file) => new(
+        new Position(Artifacts.StageOfFile(file)), file, string.Empty, Divergence.Present, Divergence.Unreadable);
+
+    /// <summary>
+    /// A result file that cannot be read is a divergence. Some values only fail when they are compared,
+    /// so the comparison of result content runs inside this as well.
+    /// </summary>
     private static bool TryRead<T>(List<Divergence> divergences, string file, Func<T> read, out T? value)
     {
         try
@@ -144,14 +164,16 @@ internal static class CaseComparer
         }
         catch (Exception error) when (IsUnreadable(error))
         {
-            divergences.Add(new Divergence(
-                new Position(Artifacts.StageOfFile(file)), file, string.Empty, Divergence.Present, Divergence.Unreadable));
+            divergences.Add(Unreadable(file));
             value = default;
             return false;
         }
     }
 
-    // The decoder of a strict UTF-8 reports bad bytes as an ArgumentException.
+    // A strict UTF-8 decoder reports bad bytes as an ArgumentException; System.Text.Json reports a lone
+    // surrogate as an InvalidOperationException and a huge exponent as an ArgumentOutOfRangeException
+    // or an OverflowException.
     private static bool IsUnreadable(Exception error) =>
-        error is JsonException or InvalidDataException or ArgumentException;
+        error is JsonException or InvalidDataException or ArgumentException or InvalidOperationException
+            or OverflowException or FormatException;
 }

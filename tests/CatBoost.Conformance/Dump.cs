@@ -51,8 +51,10 @@ internal static class Dump
     public static IReadOnlyList<DumpRecord> Read(byte[] content)
     {
         using var compressed = new GZipStream(new MemoryStream(content), CompressionMode.Decompress);
-        using var reader = new StreamReader(compressed, Utf8);
-        var text = reader.ReadToEnd();
+        using var bytes = new MemoryStream();
+        compressed.CopyTo(bytes);
+        // Unlike a StreamReader, GetString keeps a byte order mark and detects no other encoding.
+        var text = Utf8.GetString(bytes.ToArray());
         if (!text.EndsWith('\n'))
         {
             throw new InvalidDataException("the dump is empty or cut inside a line");

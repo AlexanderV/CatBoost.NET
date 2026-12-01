@@ -20,7 +20,7 @@ internal static class CaseReport
     public static void Write(
         string directory,
         Fixture fixture,
-        IReadOnlyDictionary<string, byte[]> results,
+        IReadOnlyDictionary<string, byte[]?> results,
         string resultsSource,
         CaseComparison comparison)
     {
@@ -41,7 +41,7 @@ internal static class CaseReport
             {
                 Directory.CreateDirectory(Path.Combine(raw, name));
             }
-            else
+            else if (content is not null)
             {
                 File.WriteAllBytes(Path.Combine(raw, name), content);
             }

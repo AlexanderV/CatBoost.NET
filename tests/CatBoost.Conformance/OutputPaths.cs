@@ -50,27 +50,51 @@ internal static class OutputPaths
             StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The full path with every symbolic link on the way replaced by its target.</summary>
-    private static string Resolve(string path, int links = 0)
+    private static string Resolve(string path)
     {
-        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        var parent = Path.GetDirectoryName(full);
-        if (parent is null)
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full)!;
+        var links = 0;
+        return Path.TrimEndingDirectorySeparator(Walk(root, full[root.Length..], ref links));
+    }
+
+    /// <summary>
+    /// Follows a relative path step by step, as the system does: ".." in the target of a link applies to
+    /// the directory that was reached, not to the text before it.
+    /// </summary>
+    private static string Walk(string current, string relative, ref int links)
+    {
+        char[] separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+        foreach (var step in relative.Split(separators, StringSplitOptions.RemoveEmptyEntries))
         {
-            return full;
+            if (step == ".")
+            {
+                continue;
+            }
+
+            if (step == "..")
+            {
+                current = Path.GetDirectoryName(current) ?? current;
+                continue;
+            }
+
+            var next = Path.Combine(current, step);
+            var target = new FileInfo(next).LinkTarget;
+            if (target is null)
+            {
+                current = next;
+                continue;
+            }
+
+            if (++links > MostLinks)
+            {
+                throw new InvalidDataException($"too many symbolic links at {next}");
+            }
+
+            var root = Path.GetPathRoot(target) ?? string.Empty;
+            current = Walk(root.Length > 0 ? root : current, target[root.Length..], ref links);
         }
 
-        var current = Path.Combine(Resolve(parent, links), Path.GetFileName(full));
-        var target = new FileInfo(current).LinkTarget;
-        if (target is null)
-        {
-            return current;
-        }
-
-        if (links == MostLinks)
-        {
-            throw new InvalidDataException($"too many symbolic links in {path}");
-        }
-
-        return Resolve(Path.GetFullPath(target, Path.GetDirectoryName(current)!), links + 1);
+        return current;
     }
 }

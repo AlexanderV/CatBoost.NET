@@ -13,7 +13,7 @@ public static class ConformanceCommand
     /// <summary>A case with everything read and compared, ready to be written.</summary>
     private sealed record Outcome(
         Fixture Fixture,
-        IReadOnlyDictionary<string, byte[]> Results,
+        IReadOnlyDictionary<string, byte[]?> Results,
         string Source,
         CaseComparison Comparison);
 
@@ -143,16 +143,17 @@ public static class ConformanceCommand
         if (results is null)
         {
             // In S0 the results of C# are copies of the outputs of the reference.
-            return new Outcome(fixture, fixture.Files, ReferenceCopy, CaseComparer.Compare(fixture, fixture.Files));
+            var copies = fixture.Files.ToDictionary(file => file.Key, file => (byte[]?)file.Value, StringComparer.Ordinal);
+            return new Outcome(fixture, copies, ReferenceCopy, CaseComparer.Compare(fixture, copies));
         }
 
         var directory = Path.Combine(results, fixture.Description.Name);
-        var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        var files = new Dictionary<string, byte[]?>(StringComparer.Ordinal);
         if (Directory.Exists(directory))
         {
             foreach (var path in Directory.GetFiles(directory))
             {
-                files.Add(Path.GetFileName(path), File.ReadAllBytes(path));
+                files.Add(Path.GetFileName(path), TryReadBytes(path));
             }
 
             // A directory is not part of the layout; its name alone is reported.
@@ -163,6 +164,19 @@ public static class ConformanceCommand
         }
 
         return new Outcome(fixture, files, directory, CaseComparer.Compare(fixture, files));
+    }
+
+    /// <summary>The content of a result file, or <see langword="null"/> for a link to nowhere and the like.</summary>
+    private static byte[]? TryReadBytes(string path)
+    {
+        try
+        {
+            return File.ReadAllBytes(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Entries of the results directory that no case reads, checked when all cases run.</summary>

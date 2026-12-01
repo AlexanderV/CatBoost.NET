@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace CatBoost.Conformance;
 
@@ -9,7 +10,7 @@ namespace CatBoost.Conformance;
 internal static class EquivalentChoice
 {
     /// <summary>A scored bin of the reference that has the description of a split.</summary>
-    private sealed record Found(JsonElement Candidate, JsonElement Bin, bool Best);
+    private sealed record Found(int Index, JsonElement Candidate, JsonElement Bin, bool Best);
 
     /// <summary>
     /// Whether the first different split choice of the dumps is equivalent by the scores of the
@@ -34,15 +35,25 @@ internal static class EquivalentChoice
                 continue;
             }
 
-            return !divergences.Any(divergence => Precedes(divergence, record))
-                && Equivalent(record.Value, chosen, instead);
+            var first = Find(record.Value, chosen);
+            var second = Find(record.Value, instead);
+            if (first is null || second is null || !Equivalent(first, second))
+            {
+                return false;
+            }
+
+            var followers = Followers(first, second);
+            return !divergences.Any(divergence => Precedes(divergence, record, followers));
         }
 
         return false;
     }
 
-    /// <summary>Whether a divergence is a cause of its own: earlier, or a wrong score of this choice.</summary>
-    private static bool Precedes(Divergence divergence, DumpRecord choice)
+    /// <summary>
+    /// Whether a divergence is a cause of its own: earlier, or a difference in the record of this
+    /// choice that does not follow from the choice.
+    /// </summary>
+    private static bool Precedes(Divergence divergence, DumpRecord choice, Regex followers)
     {
         var order = Position.Compare(divergence.Position, choice.Position);
         if (order != 0)
@@ -50,21 +61,34 @@ internal static class EquivalentChoice
             return order < 0;
         }
 
-        return divergence.Position.Depth < choice.Depth
-            || (divergence.Position.Depth == choice.Depth && divergence.BeyondTolerance);
-    }
-
-    private static bool Equivalent(JsonElement record, JsonElement chosen, JsonElement instead)
-    {
-        var first = Find(record, chosen);
-        var second = Find(record, instead);
-        if (first is null || second is null)
+        if (divergence.Position.Depth != choice.Depth)
         {
-            return false;
+            return divergence.Position.Depth < choice.Depth;
         }
 
+        var inRecord = divergence.File == Artifacts.Dump
+            && divergence.Path.StartsWith(choice.Name, StringComparison.Ordinal);
+        return divergence.BeyondTolerance || (inRecord && !followers.IsMatch(divergence.Path[choice.Name.Length..]));
+    }
+
+    /// <summary>The paths inside the record of a choice that differ because another split is chosen.</summary>
+    private static Regex Followers(Found first, Found second)
+    {
+        // chosen, removed and the chosen flag of any candidate
+        var paths = @"\.chosen(\..*)?|\.removed(\..*| \(length\))?|\.candidates\[\d+\]\.chosen";
+        if (first.Index == second.Index)
+        {
+            // Another bin of one candidate is also its best bin.
+            paths += $@"|\.candidates\[{Invariant.Text(first.Index)}\]\.best\.(bin|split(\..*)?)";
+        }
+
+        return new Regex($@"^({paths})\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    }
+
+    private static bool Equivalent(Found first, Found second)
+    {
         // Between the bins of one candidate the drawn score of each bin decides.
-        if (JsonElement.DeepEquals(first.Candidate, second.Candidate))
+        if (first.Index == second.Index)
         {
             return Match(first.Bin[4], second.Bin[4]);
         }
@@ -99,8 +123,10 @@ internal static class EquivalentChoice
         }
 
         var found = new List<Found>();
+        var index = -1;
         foreach (var candidate in record.GetProperty("candidates").EnumerateArray())
         {
+            index++;
             var best = candidate.GetProperty("best");
             var isBest = best.ValueKind == JsonValueKind.Object
                 && JsonElement.DeepEquals(best.GetProperty("split"), split);
@@ -108,7 +134,7 @@ internal static class EquivalentChoice
                 .Where(feature => Describes(feature, split))
                 .SelectMany(feature => feature.GetProperty("bins").EnumerateArray())
                 .Where(entry => JsonElement.DeepEquals(entry[1], bin) && JsonElement.DeepEquals(entry[2], border))
-                .Select(entry => new Found(candidate, entry, isBest)));
+                .Select(entry => new Found(index, candidate, entry, isBest)));
         }
 
         return found.Find(item => item.Best) ?? found.FirstOrDefault();
