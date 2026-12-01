@@ -176,5 +176,13 @@
     "cases": 5,
     "values_compared": 24309,
     "max_relative_difference": 0.0
+  },
+  "instrumented": {
+    "instrumented_tag": "v1.2.10-instrumented",
+    "instrumented_image_id": "sha256:d7ef0bba45c868229b7b3737b7e242b3062b2ddddf7d864b59f48f1153f14aee",
+    "instrumented_base_image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9",
+    "instrumented_binary_sha256": "f8caf347bed7ecf6d22049b44a7b4b7d2eaf0198eeef0aa24746f6b245e08cd9",
+    "instrumented_patch_sha256": "5762e8300a552bc7825f714f172b30ec3126d5b464f5d21f0c5406547ed778f9",
+    "instrumented_published_digest": null
   }
 }
