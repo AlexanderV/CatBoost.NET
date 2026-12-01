@@ -31,8 +31,8 @@
       "source": null,
       "upstream_test_id": null,
       "date": "2026-12-01",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "The test session replaced the assertion in a34bd61: the one-candidate case now asserts the border divergence of feature 7 instead of split_index."
     }
   ]
 }
