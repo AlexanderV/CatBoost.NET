@@ -1,0 +1,37 @@
+{
+  "release": {
+    "tag": "v1.2.10",
+    "asset": "catboost-linux-x86_64-1.2.10",
+    "url": "https://github.com/catboost/catboost/releases/download/v1.2.10/catboost-linux-x86_64-1.2.10",
+    "size": 287580072,
+    "sha256": "478dc57f4c19de205b19b709fd4c6af93f79753dc462b6bb49d33c920dddec75"
+  },
+  "fit_arguments": ["--iterations", "20", "--random-seed", "0", "-T", "1", "--task-type", "CPU"],
+  "cases": [
+    {
+      "name": "adult-logloss", "dataset": "adult", "loss_function": "Logloss",
+      "learn": "train_small", "test": "test_small", "column_description": "train.cd",
+      "prediction_type": "RawFormulaVal,Probability,Class"
+    },
+    {
+      "name": "higgs-rmse", "dataset": "higgs", "loss_function": "RMSE",
+      "learn": "train_small", "test": "test_small", "column_description": "train.cd",
+      "prediction_type": "RawFormulaVal"
+    },
+    {
+      "name": "cloudness_small-multiclass", "dataset": "cloudness_small", "loss_function": "MultiClass",
+      "learn": "train_small", "test": "test_small", "column_description": "train.cd",
+      "prediction_type": "RawFormulaVal,Probability,Class"
+    },
+    {
+      "name": "querywise-queryrmse", "dataset": "querywise", "loss_function": "QueryRMSE",
+      "learn": "train", "test": "test", "column_description": "train.cd",
+      "prediction_type": "RawFormulaVal"
+    },
+    {
+      "name": "querywise-yetirank", "dataset": "querywise", "loss_function": "YetiRank",
+      "learn": "train", "test": "test", "column_description": "train.cd",
+      "prediction_type": "RawFormulaVal"
+    }
+  ]
+}

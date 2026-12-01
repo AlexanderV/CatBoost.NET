@@ -1,0 +1,5 @@
+# The build context is limited to what the Dockerfile copies.
+*
+!conan.profile
+!conan.lock
+!image

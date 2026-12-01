@@ -1,0 +1,180 @@
+{
+  "image": {
+    "repository": "ghcr.io/alexanderv/catboost-reference",
+    "tag": "v1.2.10",
+    "image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9",
+    "size_bytes": 3916810082,
+    "unpacked_bytes": 2583455140,
+    "no_cache_build_seconds": 1318,
+    "published_digest": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9"
+  },
+  "description": {
+    "catboost": {
+      "tag": "v1.2.10",
+      "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+      "binary_reported_commit": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+      "binary_sha256": "33d5c0420a6fb02d832f6e888f1cebb31dce86ee669bf5f108fc0e94450aa1ba"
+    },
+    "configuration": {
+      "target": "catboost",
+      "cmake": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_GENERATOR": "Ninja",
+        "CMAKE_POSITION_INDEPENDENT_CODE": "On",
+        "CATBOOST_COMPONENTS": "app",
+        "HAVE_CUDA": "no",
+        "CATBOOST_MAX_LINK_JOBS": "5"
+      },
+      "toolchain_file": "ci/toolchains/clangs.toolchain"
+    },
+    "compiler": {
+      "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+      "linker": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)",
+      "cmake": "cmake version 3.28.3",
+      "ninja": "1.11.1",
+      "python": "3.12.3"
+    },
+    "dependencies": {
+      "conan": "2.35.0",
+      "conan_profile": [
+        "[settings]",
+        "arch=x86_64",
+        "os=Linux",
+        "build_type=Release",
+        "compiler=clang",
+        "compiler.version=18",
+        "compiler.libcxx=libstdc++11",
+        "compiler.cppstd=20",
+        "[buildenv]",
+        "CC=clang-18",
+        "CXX=clang++-18",
+        "[conf]",
+        "tools.build:compiler_executables={\"c\": \"clang-18\", \"cpp\": \"clang++-18\"}",
+        "tools.cmake.cmaketoolchain:generator=Ninja"
+      ],
+      "conan_lock_sha256": "e562027a5b68fbddafde6767ca6f2e5781949071f935db36bef7a1b2e327d069",
+      "conan_packages": [
+        {
+          "reference": "autoconf/2.71#51077f068e61700d65bb05541ea1e4b0",
+          "package_ids": [
+            "9a4eb3c8701508aa9458b1a73d0633783ecc2270"
+          ]
+        },
+        {
+          "reference": "automake/1.16.5#b91b7c384c3deaa9d535be02da14d04f",
+          "package_ids": [
+            "9a4eb3c8701508aa9458b1a73d0633783ecc2270"
+          ]
+        },
+        {
+          "reference": "bison/3.8.2#3a45a2c96da8e866d7c3e35855bae257",
+          "package_ids": [
+            "0bac0d80737a1d08ee8e5be908036190475e9b62"
+          ]
+        },
+        {
+          "reference": "bzip2/1.0.8#c470882369c2d95c5c77e970c0c7e321",
+          "package_ids": [
+            "a635db80a1ca70aecc51854261a0251ad9a3c495"
+          ]
+        },
+        {
+          "reference": "flex/2.6.4#efa781fc5088b47c895bd4eef6911f2e",
+          "package_ids": []
+        },
+        {
+          "reference": "gnu-config/cci.20210814#03bc9eb827f655b3e96fc1afc6c5541d",
+          "package_ids": []
+        },
+        {
+          "reference": "m4/1.4.19#1727f439cf74e83826ec96d0b4904eee",
+          "package_ids": [
+            "3593751651824fb813502c69c971267624ced41a"
+          ]
+        },
+        {
+          "reference": "openssl/3.0.15#1232bb6e17f82566842fcfc34bb7259c",
+          "package_ids": [
+            "9fd71cc8e7ec474ee05de7951e4a27c0a8ce29a1"
+          ]
+        },
+        {
+          "reference": "pcre/8.45#ea02d0edf6281712760a317037a862a2",
+          "package_ids": [
+            "7d28bdde88903baf22a47717cb70f14774be2283"
+          ]
+        },
+        {
+          "reference": "ragel/6.10#e98775a5336c9405758fe9670f4608a3",
+          "package_ids": [
+            "3593751651824fb813502c69c971267624ced41a"
+          ]
+        },
+        {
+          "reference": "swig/4.0.2#b707be5b252d9aa3a56894dc271b6f70",
+          "package_ids": [
+            "717c6abecfb54a481d5210c7d7a86f3611ba2cae"
+          ]
+        },
+        {
+          "reference": "yasm/1.3.0#c0bc84844465e1cd7850c820ad5b09b6",
+          "package_ids": [
+            "3593751651824fb813502c69c971267624ced41a"
+          ]
+        },
+        {
+          "reference": "zlib/1.4#f51abf05ab684e2283b6d4c1243b624f",
+          "package_ids": [
+            "ab07f086345289c041b271b641f23f3465886134"
+          ]
+        }
+      ],
+      "apt_snapshot": "20261130T000000Z"
+    },
+    "platform": {
+      "os": "Ubuntu 24.04.5 LTS",
+      "arch": "x86_64",
+      "libc": "glibc 2.39"
+    },
+    "base_image": "ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b",
+    "backends": [
+      "cpu"
+    ],
+    "simd": "sse4.2 baseline, avx2+fma dispatch",
+    "threads": 1,
+    "build_metrics": {
+      "method": "cgroup v2 of each build step: memory.peak (page cache included); anon from memory.stat and memory.swap.current sampled every second",
+      "jobs": 8,
+      "configure": {
+        "seconds": 78,
+        "peak_cgroup_bytes": 741974016,
+        "peak_anon_bytes_sampled": 288411648,
+        "peak_swap_bytes_sampled": 0,
+        "oom_kills": 0,
+        "host_cpus": 8,
+        "host_memory_bytes": 16540344320,
+        "host_swap_bytes": 4294967296
+      },
+      "compile": {
+        "seconds": 1006,
+        "peak_cgroup_bytes": 3957379072,
+        "peak_anon_bytes_sampled": 3545157632,
+        "peak_swap_bytes_sampled": 4939776,
+        "oom_kills": 0,
+        "host_cpus": 8,
+        "host_memory_bytes": 16540344320,
+        "host_swap_bytes": 4294967296
+      }
+    }
+  },
+  "release_comparison": {
+    "release_asset": "catboost-linux-x86_64-1.2.10",
+    "release_asset_sha256": "478dc57f4c19de205b19b709fd4c6af93f79753dc462b6bb49d33c920dddec75",
+    "result": "match",
+    "compared_image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9",
+    "report": "reference/compare/report.md",
+    "cases": 5,
+    "values_compared": 24309,
+    "max_relative_difference": 0.0
+  }
+}
