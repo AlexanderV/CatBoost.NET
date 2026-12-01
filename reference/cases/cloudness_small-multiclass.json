@@ -1,0 +1,38 @@
+{
+  "dataset": {
+    "name": "cloudness_small",
+    "files": {
+      "learn": {
+        "path": "catboost/pytest/data/cloudness_small/train_small",
+        "sha256": "1c2e9bb86d6b45502c611d1c4e4ace68594d594e72e4eaa5c6ae78c112a4d868"
+      },
+      "test": {
+        "path": "catboost/pytest/data/cloudness_small/test_small",
+        "sha256": "045fe3c12cffdb2fa0e49f88f9a594fd2b0c0bfbe65bc209b8d3c5c9815f8a6f"
+      },
+      "column_description": {
+        "path": "catboost/pytest/data/cloudness_small/train.cd",
+        "sha256": "c340a40c4b65520783656e63ce58a58affc145145a9e77d525e9e4f17bd26c02"
+      }
+    }
+  },
+  "operation": "fit",
+  "parameters": {
+    "fit": {
+      "loss_function": "MultiClass",
+      "iterations": 20
+    },
+    "prediction_types": [
+      "RawFormulaVal",
+      "Probability",
+      "Class"
+    ]
+  },
+  "seed": 0,
+  "backend": "cpu",
+  "threads": 1,
+  "expected": {
+    "outcome": "success"
+  },
+  "comparison_policy": "ad22"
+}

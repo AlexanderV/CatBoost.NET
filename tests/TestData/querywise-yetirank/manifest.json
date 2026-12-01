@@ -1,0 +1,135 @@
+{
+ "case": "querywise-yetirank",
+ "reference": {
+  "tag": "v1.2.10",
+  "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+  "binary_reported_commit": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+  "binary_sha256": "33d5c0420a6fb02d832f6e888f1cebb31dce86ee669bf5f108fc0e94450aa1ba",
+  "image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9"
+ },
+ "environment": {
+  "platform": {
+   "os": "Ubuntu 24.04.5 LTS",
+   "arch": "x86_64",
+   "libc": "glibc 2.39"
+  },
+  "compiler": {
+   "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+   "linker": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)",
+   "cmake": "cmake version 3.28.3",
+   "ninja": "1.11.1",
+   "python": "3.12.3"
+  },
+  "simd": "sse4.2 baseline, avx2+fma dispatch",
+  "base_image": "ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b",
+  "backends": [
+   "cpu"
+  ]
+ },
+ "operation": "fit",
+ "backend": "cpu",
+ "threads": 1,
+ "seed": 0,
+ "parameters": {
+  "fit": {
+   "loss_function": "YetiRank",
+   "iterations": 20
+  },
+  "prediction_types": [
+   "RawFormulaVal"
+  ]
+ },
+ "expected": {
+  "outcome": "success"
+ },
+ "comparison_policy": "ad22",
+ "dataset": "querywise",
+ "inputs": {
+  "learn": {
+   "path": "catboost/pytest/data/querywise/train",
+   "sha256": "545a687611fdd52b3db01b811da2142d06266c3c462c8a58461b8087d72a5e98"
+  },
+  "test": {
+   "path": "catboost/pytest/data/querywise/test",
+   "sha256": "66dfcc21b9bf915d9aa3f2201079e52254f8257437514418bba4ab29c4faedf6"
+  },
+  "column_description": {
+   "path": "catboost/pytest/data/querywise/train.cd",
+   "sha256": "38ec72ec0a4de644ebb54cf317ad7255e0aceb89b8022263874abb46304c7838"
+  }
+ },
+ "commands": {
+  "fit": [
+   "catboost",
+   "fit",
+   "--learn-set",
+   "/opt/catboost-reference/src/catboost/pytest/data/querywise/train",
+   "--column-description",
+   "/opt/catboost-reference/src/catboost/pytest/data/querywise/train.cd",
+   "--loss-function",
+   "YetiRank",
+   "--iterations",
+   "20",
+   "--random-seed",
+   "0",
+   "-T",
+   "1",
+   "--task-type",
+   "CPU",
+   "--model-format",
+   "CatboostBinary,Json",
+   "--model-file",
+   "model",
+   "--train-dir",
+   "train"
+  ],
+  "calc": [
+   "catboost",
+   "calc",
+   "--model-file",
+   "train/model.bin",
+   "--input-path",
+   "/opt/catboost-reference/src/catboost/pytest/data/querywise/test",
+   "--column-description",
+   "/opt/catboost-reference/src/catboost/pytest/data/querywise/train.cd",
+   "-T",
+   "1",
+   "--prediction-type",
+   "RawFormulaVal",
+   "--output-path",
+   "predictions.tsv"
+  ],
+  "calc_leaves": [
+   "catboost",
+   "calc",
+   "--model-file",
+   "leaves.json",
+   "--model-format",
+   "Json",
+   "--input-path",
+   "/opt/catboost-reference/src/catboost/pytest/data/querywise/test",
+   "--column-description",
+   "/opt/catboost-reference/src/catboost/pytest/data/querywise/train.cd",
+   "-T",
+   "1",
+   "--prediction-type",
+   "RawFormulaVal",
+   "--eval-period",
+   "1",
+   "--output-path",
+   "leaves.tsv"
+  ]
+ },
+ "leaf_model": "model.json with every leaf value replaced by its leaf number, scale 1, bias 0",
+ "excluded_model_fields": [
+  "model_info.catboost_version_info",
+  "model_info.model_guid",
+  "model_info.output_options",
+  "model_info.train_finish_time"
+ ],
+ "outputs": {
+  "leaf_indexes.tsv": "9271d5081e0a01f9bf5ef5bc69b534ca58508bed57876e4f9826f91442085fc8",
+  "model.json": "0e5f1980f5823cbb6c7efc91bfc881ce3514ddcdc5ecbbd497d63a1a6aa26399",
+  "predictions.tsv": "2652119c1cf72701f84ee53c50de26b78a80c4d890453c108362976ad27200e3"
+ }
+}

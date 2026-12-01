@@ -1,0 +1,137 @@
+{
+ "case": "cloudness_small-multiclass",
+ "reference": {
+  "tag": "v1.2.10",
+  "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+  "binary_reported_commit": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+  "binary_sha256": "33d5c0420a6fb02d832f6e888f1cebb31dce86ee669bf5f108fc0e94450aa1ba",
+  "image_id": "sha256:4b91b72937c7964ce199a85daef82c382b60ce1342b5135a7824a6cb341245f9"
+ },
+ "environment": {
+  "platform": {
+   "os": "Ubuntu 24.04.5 LTS",
+   "arch": "x86_64",
+   "libc": "glibc 2.39"
+  },
+  "compiler": {
+   "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+   "linker": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)",
+   "cmake": "cmake version 3.28.3",
+   "ninja": "1.11.1",
+   "python": "3.12.3"
+  },
+  "simd": "sse4.2 baseline, avx2+fma dispatch",
+  "base_image": "ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b",
+  "backends": [
+   "cpu"
+  ]
+ },
+ "operation": "fit",
+ "backend": "cpu",
+ "threads": 1,
+ "seed": 0,
+ "parameters": {
+  "fit": {
+   "loss_function": "MultiClass",
+   "iterations": 20
+  },
+  "prediction_types": [
+   "RawFormulaVal",
+   "Probability",
+   "Class"
+  ]
+ },
+ "expected": {
+  "outcome": "success"
+ },
+ "comparison_policy": "ad22",
+ "dataset": "cloudness_small",
+ "inputs": {
+  "learn": {
+   "path": "catboost/pytest/data/cloudness_small/train_small",
+   "sha256": "1c2e9bb86d6b45502c611d1c4e4ace68594d594e72e4eaa5c6ae78c112a4d868"
+  },
+  "test": {
+   "path": "catboost/pytest/data/cloudness_small/test_small",
+   "sha256": "045fe3c12cffdb2fa0e49f88f9a594fd2b0c0bfbe65bc209b8d3c5c9815f8a6f"
+  },
+  "column_description": {
+   "path": "catboost/pytest/data/cloudness_small/train.cd",
+   "sha256": "c340a40c4b65520783656e63ce58a58affc145145a9e77d525e9e4f17bd26c02"
+  }
+ },
+ "commands": {
+  "fit": [
+   "catboost",
+   "fit",
+   "--learn-set",
+   "/opt/catboost-reference/src/catboost/pytest/data/cloudness_small/train_small",
+   "--column-description",
+   "/opt/catboost-reference/src/catboost/pytest/data/cloudness_small/train.cd",
+   "--loss-function",
+   "MultiClass",
+   "--iterations",
+   "20",
+   "--random-seed",
+   "0",
+   "-T",
+   "1",
+   "--task-type",
+   "CPU",
+   "--model-format",
+   "CatboostBinary,Json",
+   "--model-file",
+   "model",
+   "--train-dir",
+   "train"
+  ],
+  "calc": [
+   "catboost",
+   "calc",
+   "--model-file",
+   "train/model.bin",
+   "--input-path",
+   "/opt/catboost-reference/src/catboost/pytest/data/cloudness_small/test_small",
+   "--column-description",
+   "/opt/catboost-reference/src/catboost/pytest/data/cloudness_small/train.cd",
+   "-T",
+   "1",
+   "--prediction-type",
+   "RawFormulaVal,Probability,Class",
+   "--output-path",
+   "predictions.tsv"
+  ],
+  "calc_leaves": [
+   "catboost",
+   "calc",
+   "--model-file",
+   "leaves.json",
+   "--model-format",
+   "Json",
+   "--input-path",
+   "/opt/catboost-reference/src/catboost/pytest/data/cloudness_small/test_small",
+   "--column-description",
+   "/opt/catboost-reference/src/catboost/pytest/data/cloudness_small/train.cd",
+   "-T",
+   "1",
+   "--prediction-type",
+   "RawFormulaVal",
+   "--eval-period",
+   "1",
+   "--output-path",
+   "leaves.tsv"
+  ]
+ },
+ "leaf_model": "model.json with every leaf value replaced by its leaf number, scale 1, bias 0",
+ "excluded_model_fields": [
+  "model_info.catboost_version_info",
+  "model_info.model_guid",
+  "model_info.output_options",
+  "model_info.train_finish_time"
+ ],
+ "outputs": {
+  "leaf_indexes.tsv": "655e43a631ee77f8e3f4b7e644a571a0bc79ce5ab99def3c403854d53503814d",
+  "model.json": "950d8b509999d37c0d0dc2fb1040f6d7a66e1d2c77524284da5bf0efd49b6a05",
+  "predictions.tsv": "90e66150a3f2f18cb6c21a1ad7c943a61dc181a496cb1d90e5393bf9a3cfc815"
+ }
+}
