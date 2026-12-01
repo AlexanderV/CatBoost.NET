@@ -33,6 +33,7 @@ Corner cases and upstream quirks (reproduced as they are):
 - bin/ and obj/ are excluded; other directories are checked even if git ignores them.
 - jscpd comes only from node_modules beside the script.
 - Fixtures keep a margin from the threshold.
+- Comments are not compared, and no text inside a source file (including the tool's own ignore comments) or configuration file of the repository switches the check off (S2: any clone in src/ fails).
 
 ## 3. Expected values
 
@@ -67,6 +68,12 @@ codes, rule IDs and messages come from the sources above.
 | T18 | `test_tool_from_the_path_is_not_used` | gate self-test | fake jscpd on PATH | exit 2 | S4 |
 | T19 | `test_tool_from_the_checked_root_is_not_used` | gate self-test | node_modules only in --root | exit 2 | S4 |
 | T20 | `test_failing_tool_fails_the_check` | gate self-test | jscpd exits 70 | exit 2, `jscpd` | S4 |
+| T21 | `test_ignore_markers_of_the_tool_do_not_hide_a_copy` | gate self-test | copies wrapped in `// jscpd:ignore-start` and `ignore-end` | exit 1, both places | S2, S4 |
+| T22 | `test_differing_comments_do_not_hide_a_copy` | gate self-test | own comment on every statement | exit 1, both places | S4 |
+| T23 | `test_shared_comment_header_is_not_a_clone` | gate self-test | 15 identical comment lines, different code | exit 0 | S4 |
+| T24 | `test_clone_in_a_file_larger_than_one_megabyte_is_found` | gate self-test | one file above 1 MB | exit 1, both places | S4 |
+| T25 | `test_configuration_cannot_hide_a_copy` | gate self-test | hiding `.jscpd.json` in root, src/, tests/Gates/ | exit 1, both places | S4 |
+| T26 | `test_configuration_cannot_tighten_the_threshold` | gate self-test | `minTokens` 1 in `.jscpd.json` | exit 0 | S2, S4 |
 
 ## 5. Invariants
 
@@ -88,6 +95,15 @@ Tests were added on top of commit 12dc329 (skeleton and contract, no gates). Aft
 
 All 20 cases fail because the stub returns exit code 3 with `error: check_duplicates is not implemented`
 (expected 0, 1 or 2).
+
+Post-implementation review (AD-18 step 6), 2026-12-01, T21-T26 added on top of commit ca96cba and run
+against the implementation, which the test session did not read:
+
+- T21 **red**: exit 0 and `check_duplicates: ok` (expected 1); the ignore comments of jscpd hide the
+  copy. Raw jscpd reports the same fixtures at lines 8-23 once the markers are renamed.
+- T22-T26 **green**, as expected from the contract. Raw jscpd skips the file of T24 by default and obeys
+  both configurations of T25 and T26, so the cases can detect a regression.
+- T1-T20 are green.
 
 ## 8. Assumptions and open questions
 

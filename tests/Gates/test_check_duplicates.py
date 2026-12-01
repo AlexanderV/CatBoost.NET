@@ -6,6 +6,7 @@ Fixtures keep a wide margin from the threshold of 50 tokens and 5 lines.
 import os
 import re
 import shutil
+import sys
 import unittest
 
 import gate_harness as harness
@@ -268,6 +269,93 @@ class CloneTests(DuplicateGateTestCase):
 
         self.assert_exit(1, result)
         self.assertEqual(before, harness.snapshot(self.root))
+
+
+def wrapped_in_ignore_markers(source: str) -> str:
+    """Surrounds the only method of a class with the ignore comments of jscpd (lines 6 and 22)."""
+    head, brace, tail = source.partition("{\n")
+    return f"{head}{brace}// jscpd:ignore-start\n{tail.removesuffix('}' + chr(10))}// jscpd:ignore-end\n}}\n"
+
+
+def with_comment_on_each_statement(source: str, word: str) -> str:
+    """Appends a comment of its own to every statement; the line numbers stay."""
+    return "".join(
+        f"{line} // {word} note {number}\n" if line.endswith(";") else f"{line}\n"
+        for number, line in enumerate(source.splitlines(), 1))
+
+
+HEADER = "".join(
+    f"// Shared header line {number}: copyright notice and license terms repeated in every file.\n"
+    for number in range(1, 16))
+
+
+class ContractCloneTests(DuplicateGateTestCase):
+
+    def test_ignore_markers_of_the_tool_do_not_hide_a_copy(self):
+        harness.write(self.root, FIRST, wrapped_in_ignore_markers(FIRST_SOURCE))
+        harness.write(self.root, SECOND, wrapped_in_ignore_markers(SECOND_SOURCE))
+
+        # The markers add one line above the signature and one above the closing brace of the class.
+        self.assert_clones(self.check(), ((FIRST, 8, 23), (SECOND, 8, 23)))
+
+    def test_differing_comments_do_not_hide_a_copy(self):
+        harness.write(self.root, FIRST, with_comment_on_each_statement(FIRST_SOURCE, "first"))
+        harness.write(self.root, SECOND, with_comment_on_each_statement(SECOND_SOURCE, "second"))
+
+        self.assert_clones(self.check(), ((FIRST, *SUMS_RANGE), (SECOND, *SUMS_RANGE)))
+
+    def test_shared_comment_header_is_not_a_clone(self):
+        harness.write(self.root, FIRST, HEADER + FIRST_SOURCE)
+        harness.write(
+            self.root, SECOND,
+            HEADER + static_class("CatBoost.Data", "GateSecond", products("Gamma")))
+
+        self.assert_passes(self.check())
+
+    def test_clone_in_a_file_larger_than_one_megabyte_is_found(self):
+        padding = "".join(
+            f"// Padding line {number:05} makes this file larger than one megabyte.\n"
+            for number in range(20000))
+        harness.write(self.root, FIRST, FIRST_SOURCE + padding)
+        harness.write(self.root, SECOND, SECOND_SOURCE)
+        self.assertGreater((self.root / FIRST).stat().st_size, 1024 * 1024)
+
+        self.assert_clones(self.check(), ((FIRST, *SUMS_RANGE), (SECOND, *SUMS_RANGE)))
+
+
+class ToolConfigurationTests(DuplicateGateTestCase):
+    """A .jscpd.json of the checked repository has no effect, wherever the check is started."""
+
+    HIDING = (
+        '{"ignore": ["**/*.cs"], "minTokens": 100000, "minLines": 100000, "maxSize": "1b",'
+        ' "threshold": 100, "exitCode": 0}\n'
+    )
+    TIGHTENING = '{"minTokens": 1, "minLines": 1, "threshold": 0, "exitCode": 1}\n'
+
+    def check_from_the_root(self, config: str):
+        for folder in ("", "src/", "tests/Gates/"):
+            harness.write(self.root, f"{folder}.jscpd.json", config)
+        return harness.run([sys.executable, "-B", SCRIPT, "--root", self.root], self.root)
+
+    def test_configuration_cannot_hide_a_copy(self):
+        harness.write(self.root, FIRST, FIRST_SOURCE)
+        harness.write(self.root, SECOND, SECOND_SOURCE)
+
+        result = self.check_from_the_root(self.HIDING)
+
+        self.assert_clones(result, ((FIRST, *SUMS_RANGE), (SECOND, *SUMS_RANGE)))
+
+    def test_configuration_cannot_tighten_the_threshold(self):
+        # Under minTokens 1 these two short methods would be a clone.
+        for path, namespace, name in ((FIRST, "CatBoost.Core", "GateFirst"),
+                                      (SECOND, "CatBoost.Data", "GateSecond")):
+            harness.write(
+                self.root, path,
+                f"namespace {namespace};\n\npublic static class {name}\n{{\n"
+                f"    public static int {name}Sum(int left, int right)\n    {{\n"
+                "        return left + right;\n    }\n}\n")
+
+        self.assert_passes(self.check_from_the_root(self.TIGHTENING))
 
 
 class MissingDataTests(DuplicateGateTestCase):

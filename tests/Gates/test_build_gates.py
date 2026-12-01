@@ -262,6 +262,11 @@ class ReferenceDirectoryGateTests(BuildGateTestCase):
         self.assert_reference_rejected(
             '<Analyzer Include="../../reference/gate-probe/Probe.dll" />', {}, ("Probe.dll",))
 
+    def test_additional_file_from_reference_fails_the_build(self):
+        self.assert_reference_rejected(
+            '<AdditionalFiles Include="../../reference/gate-probe/probe.txt" />',
+            {f"{self.PROBE}/probe.txt": "probe\n"})
+
     def test_indirect_path_into_reference_fails_the_build(self):
         self.assert_reference_rejected(
             '<None Include="$(MSBuildThisFileDirectory)../../src/../reference/gate-probe/probe.txt" />',

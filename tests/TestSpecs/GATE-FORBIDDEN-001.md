@@ -66,6 +66,7 @@ codes, rule IDs and messages come from the sources above.
 | T16 | `test_trim_unsafe_call_fails_every_core_source_project` | gate self-test | `Type.GetType(string)` in 11 projects | IL2057 | S3, S4 |
 | T17 | `test_aot_unsafe_call_fails_the_build` | gate self-test | `Enum.GetValues(Type)` | IL3050 | S3, S4 |
 | T18 | `test_integration_project_may_use_reflection` | gate self-test | CatBoost.ML | clean build | S3 |
+| T19 | `test_additional_file_from_reference_fails_the_build` | gate self-test | AdditionalFiles | CBN0001 | S1, S3 |
 
 ## 5. Invariants
 
@@ -89,8 +90,13 @@ Tests were added on top of commit 12dc329 (skeleton and contract, no gates). Com
   no CBN0001 target and no `IsAotCompatible`. Subtest cases fail once per subtest for the same reason.
 - T7, T14, T15, T18 are legitimately **green**: they assert what must stay allowed.
 
+Post-implementation review (AD-18 step 6), 2026-12-01, T19 added on top of commit ca96cba: **red**,
+the build succeeds (exit 0, expected 1) with an `AdditionalFiles` item from reference/. The other cases
+of `ReferenceDirectoryGateTests` are green.
+
 ## 8. Assumptions and open questions
 
 Findings about wrong tests or sources go to `registry/findings.json`.
 
 - `NativeLibrary` is required by the contract and the plan task list, not by a row of the matrix.
+- The contract lists the item types checked for reference/ without `AdditionalFiles`. T19 follows the requirement that src/ takes nothing from reference/ (S1 story requirement 3, S3 AD-10); the contract should name the item.
