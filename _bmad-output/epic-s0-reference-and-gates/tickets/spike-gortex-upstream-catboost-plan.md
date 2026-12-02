@@ -37,7 +37,7 @@ context:
 
 - `reference/reference.lock` -- `image.published_digest` для образу еталона; `reference/README.md` -- шляхи `/opt/catboost-reference/src` (1.3 ГБ) і `build` (484 МБ, лише ціль `catboost`; `ninja` є в образі).
 - `_bmad-output/epic-s0-reference-and-gates/epic-s0-reference-and-gates.md` -- Notes: ліцензійне рішення (MIT, Apache-2.0, BSD для інструментів збірки й тестів), сюди власник пише `Decision:`.
-- `_bmad-output/epic-s0-reference-and-gates/spike-gortex-report.md` -- новий звіт (єдиний артефакт).
+- `_bmad-output/epic-s0-reference-and-gates/gortex-spike-report.md` -- новий звіт (єдиний артефакт).
 - Gortex: GitHub `zzet/gortex`, реліз `v0.64.12`, `gortex_linux_amd64.tar.gz` + `checksums.txt` (+ `.sig`/`.pem`), ліцензія Apache-2.0 за GitHub API.
 - Робочі файли (Gortex, питання, сирі відповіді, логи сесій) лише в scratchpad, не в репозиторії.
 
@@ -49,7 +49,7 @@ context:
 - [x] Scratchpad -- 5-7 питань (мінімум: перелік тестів upstream для story 7; трасування алгоритму через кілька C++ файлів; решта з інвентаризації/порту), правильні відповіді перевірити вручну за кодом і зберегти окремо від сесій -- критерій 2
 - [x] Scratchpad -- запустити Gortex у `docker run --network none` без змонтованого проєкту й `~/.claude`, індексувати з `compile_commands.json` і без; зняти пікову пам'ять (`docker stats`/`/usr/bin/time -v`) -- критерії 1, 3
 - [x] Агенти -- на кожне питання три свіжі сесії (Gortex з compdb, Gortex без, звичайний пошук); зібрати відповіді, токени (вхідні/вихідні) і час зі звітів сесій -- критерій 1
-- [x] `_bmad-output/epic-s0-reference-and-gates/spike-gortex-report.md` -- таблиця по питаннях (знайдено, пропуски, хибні зв'язки проти ручної відповіді, токени, час), пікова пам'ять, команди повтору, версія й сума, докази незачепленості (`git status`, незмінність `~/.claude`), ліцензія Apache-2.0 і її відповідність рішенню епіка, рекомендація «так/ні/лише для названих задач» з наслідками для stories, AD-18 (тестова сесія не бачить C# реалізацію) і чому повнота реєстрів не доводиться графом -- критерії 1-4
+- [x] `_bmad-output/epic-s0-reference-and-gates/gortex-spike-report.md` -- таблиця по питаннях (знайдено, пропуски, хибні зв'язки проти ручної відповіді, токени, час), пікова пам'ять, команди повтору, версія й сума, докази незачепленості (`git status`, незмінність `~/.claude`), ліцензія Apache-2.0 і її відповідність рішенню епіка, рекомендація «так/ні/лише для названих задач» з наслідками для stories, AD-18 (тестова сесія не бачить C# реалізацію) і чому повнота реєстрів не доводиться графом -- критерії 1-4
 
 **Acceptance Criteria:**
 - Given звіт, when читач відкриває його, then для кожного питання видно результат кожного способу, пропуски, хибні зв'язки, токени, час і пам'ять Gortex з compdb і без.
@@ -59,7 +59,7 @@ context:
 
 ## Implementation Notes
 
-Spike implemented by a subagent; the report is `spike-gortex-report.md`. Known deviations, all stated in the report: no input/output token split, `~/.claude` hash not strictly equal (live Claude Code session), no `cosign` signature check, graph-favouring questions absent.
+Spike implemented by a subagent; the report is `gortex-spike-report.md`. Known deviations, all stated in the report: no input/output token split, `~/.claude` hash not strictly equal (live Claude Code session), no `cosign` signature check, graph-favouring questions absent.
 
 ## Plan Change Log
 
@@ -84,7 +84,7 @@ Pass 1 (quick): high 0, medium 3, low 4, false 3.
 
 **Commands:**
 - `git status --short` -- expected: лише новий звіт і цей план
-- `grep -c '^## Q' _bmad-output/epic-s0-reference-and-gates/spike-gortex-report.md` -- expected: 5-7
+- `grep -c '^## Q' _bmad-output/epic-s0-reference-and-gates/gortex-spike-report.md` -- expected: 5-7
 - `sha256sum -c checksums.txt --ignore-missing` у scratchpad -- expected: OK
 
 **Manual checks:**
