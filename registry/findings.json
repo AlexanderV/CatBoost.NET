@@ -33,6 +33,17 @@
       "date": "2026-12-01",
       "status": "resolved",
       "resolution": "The test session replaced the assertion in a34bd61: the one-candidate case now asserts the border divergence of feature 7 instead of split_index."
+    },
+    {
+      "id": "FND-004",
+      "unit": "GATE-TESTREG-001",
+      "title": "test_removed_field_is_named_with_the_test shares one registry file across its subtests, so deletions accumulate",
+      "description": "Evidence: in tests/Gates/test_check_upstream_tests.py, setUp (lines 77-94) creates the temporary directory and the registry file once per test method. CompletenessTests.test_removed_field_is_named_with_the_test (lines 199-208) loops `for field in REQUIRED` and in every subTest calls self.registry() (line 205, reads the file from disk), deletes one field (206) and self.save() writes it back (207). The subTests therefore share one file: from the second iteration on, the fields deleted by the earlier iterations are already missing. Expected (line 208): exactly one violation, [(\"missing-field\", victim, field)]. Actual: one missing-field line per field deleted so far, e.g. for unfit_rationale the first differing element is ('missing-field', victim, 'id') instead of ('missing-field', victim, 'unfit_rationale') and the list has 8 additional elements; the subTests for kind, source, csharp_counterpart, platform, tests, status, acceptance_criterion and unfit_rationale fail, the one for id passes. The check is correct: the plan requires reporting every missing field in one run, so it is not changed to fit the test. Fix for a test session: start every subTest from a pristine registry (rewrite the file from the original before each deletion).",
+      "source": null,
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "resolved",
+      "resolution": "The test session fixed the test in 0736297: every subTest restores the pristine registry before deleting its field. The check was not changed."
     }
   ]
 }

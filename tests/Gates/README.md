@@ -42,6 +42,16 @@ python3 tests/Gates/check_duplicates.py [--root <каталог>]
 - Код 2: немає `<root>/src` або в ньому немає жодного `*.cs` (повідомлення містить `src`); немає `jscpd` (повідомлення містить `jscpd`); `jscpd` завершився помилкою.
 - Каркас без алгоритмічного коду (є лише `src/CatBoost.Cli/Program.cs`) проходить.
 
+## `check_upstream_tests.py`
+
+```
+python3 tests/Gates/check_upstream_tests.py [--root <каталог>] [--source <каталог>] [--counts]
+```
+
+- Незалежно перераховує тести в `catboost/`, `library/`, `util/` upstream (без `--source` бере їх з образу `catboost-reference:v1.2.10`) і звіряє з `registry/upstream-tests.json`.
+- Код 1: відсутній запис або обов'язкове поле (повідомлення містить upstream test ID чи назву поля), непогоджений `unfit`. Код 2: немає джерел чи реєстру.
+- Формат реєстру та генератор: `registry/README.md`. Самотести: `test_check_upstream_tests.py`.
+
 ## `check_licenses.py`
 
 ```
