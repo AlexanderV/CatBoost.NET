@@ -42,8 +42,8 @@
       "source": null,
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "The test session fixed the test in 0736297: every subTest restores the pristine registry before deleting its field. The check was not changed."
     }
   ]
 }
