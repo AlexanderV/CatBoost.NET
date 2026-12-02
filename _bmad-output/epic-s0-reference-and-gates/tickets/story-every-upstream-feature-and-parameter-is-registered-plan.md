@@ -71,10 +71,10 @@ context:
 **Execution:** (1-2 сесія тестів; решта окрема сесія реалізації)
 - [x] `tests/TestSpecs/GATE-FEATREG-001.md` -- TestSpec повноти реєстру -- AD-18
 - [x] `tests/Gates/test_check_upstream_features.py` -- червоні самотести за матрицею, пропуск кожного виду -- критерії 1-3
-- [ ] `registry/inventory_upstream_features.py`, `registry/upstream-features.json` -- генератор і реєстр -- критерії 1, 3
-- [ ] `registry/feature-exclusions.json` -- виключення R/JVM/Spark з причиною та статусом `proposed` -- рішення 2а
-- [ ] `tests/Gates/check_upstream_features.py` -- незалежна команда повноти -- критерії 1-3
-- [ ] `registry/findings.json`, `registry/limitations.json` -- вибіркова звірка з документацією, ризик `UsedFeaturesPerObject` -- Notes
+- [x] `registry/inventory_upstream_features.py`, `registry/upstream-features.json` -- генератор і реєстр -- критерії 1, 3
+- [x] `registry/feature-exclusions.json` -- виключення R/JVM/Spark з причиною та статусом `proposed` -- рішення 2а
+- [x] `tests/Gates/check_upstream_features.py` -- незалежна команда повноти -- критерії 1-3
+- [x] `registry/findings.json`, `registry/limitations.json` -- вибіркова звірка з документацією, ризик `UsedFeaturesPerObject` -- Notes
 - [ ] `registry/README.md`, `tests/Gates/README.md`, `AGENTS.md` -- формат, переліки звірки за видами, команди -- критерії 2, 4
 
 **Acceptance Criteria:**
@@ -86,6 +86,7 @@ context:
 ## Implementation Notes
 
 - 2026-12-02, сесія тестів (AD-18) завершена: пункти 1-2 Execution зроблені, 49 самотестів червоні, бо скриптів ще немає. Сесія реалізації виконує пункти 3-7 і не змінює тести та TestSpec; хибний тест чи пропуск у правилах переліку записує як знахідку. Конкретний контракт (CLI, формати, правила переліку, коди порушень): `tests/TestSpecs/GATE-FEATREG-001.md`.
+- 2026-12-02, сесія реалізації: пункти 3-6 зроблені; тести й TestSpec не змінювалися. 1613 записів, 87 виключень (усі `proposed`). Пропуски правил переліку: знахідки FND-005…FND-009 (потрібна окрема тестова сесія); розбіжності з документацією: FND-010…FND-012. Пункт 7 виконано частково: `AGENTS.md` не змінено, бо сесія реалізації отримала завдання від агента, а не від власника.
 
 ## Plan Change Log
 

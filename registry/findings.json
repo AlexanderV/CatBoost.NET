@@ -44,6 +44,118 @@
       "date": "2026-12-02",
       "status": "resolved",
       "resolution": "The test session fixed the test in 0736297: every subTest restores the pristine registry before deleting its field. The check was not changed."
+    },
+    {
+      "id": "FND-005",
+      "unit": "GATE-FEATREG-001",
+      "title": "The metric and loss parameter rule misses loss parameters read outside metric ValidParams",
+      "description": "GATE-FEATREG-001 section 2.3 takes metric parameters only from catboost/libs/metrics/*.cpp (ValidParams, TParamInfo, validParams). Loss parameters that training reads from the loss description elsewhere have no parameter:metric entry: permutations, sigma, num_estimations (loss_description.cpp), mode, noise, noise_power, dcg_type, dcg_denominator, num_neighbors (private/libs/algo/yetirank_helpers.cpp), metric, mu, nu, norm (private/libs/algo/tensor_search_helpers.cpp). The completeness check follows the same rule, so it passes without them. A test session has to extend the rule and the tests; until then the list of metric and loss parameters is incomplete.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/private/libs/algo/yetirank_helpers.cpp"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-006",
+      "unit": "GATE-FEATREG-001",
+      "title": "The Python feature rule misses public names of the compiled module and generated metric classes",
+      "description": "The rule reads only .py files. Public names exported by catboost/__init__.py but defined in _catboost.pyx or bound by assignment have no feature:python entry: FeaturesData, CatBoostError, CatboostError, MultiRegressionCustomMetric, MultiRegressionCustomObjective, MultiTargetCustomMetric, MultiTargetCustomObjective. The metric classes that catboost/metrics.py generates at run time (catboost.metrics.<Metric>) have none either; the loss functions themselves are registered as algorithm:ELossFunction. A test session has to extend the rule and the tests.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/python-package/catboost/__init__.py"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-007",
+      "unit": "GATE-FEATREG-001",
+      "title": "The R exclusion rule misses function arguments without roxygen documentation",
+      "description": "The rule reads R names from roxygen @param and item lines only. Arguments of exported R functions that neither match a core parameter nor are documented that way are in neither registry: cat_features_indices, float_and_cat_features_data, graph_path, num_vector_delimiter, pairs_path, text_features_data, text_features_indices. A test session has to extend the rule and the tests.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-008",
+      "unit": "GATE-FEATREG-001",
+      "title": "R parameters x and n count as covered by unrelated CLI short flags",
+      "description": "A binding name is covered when it equals a parameter name or alias ignoring case and punctuation, and CLI aliases include short flags. The R arguments x (a dataset or model object) and n (a number of rows) therefore match -x (border-count) and -n (depth) and get no exclusion entry, although they are unrelated. A test session has to exclude short flags from the coverage rule and add the two exclusions.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-009",
+      "unit": "GATE-FEATREG-001",
+      "title": "Python aliases handled outside the synonym groups are not recorded as aliases",
+      "description": "train and cv resolve more synonyms in their own code: dtrain for pool, evals for eval_set, nfold for fold_count, seed for partition_random_seed, silent and verbose_eval for verbose; num_boost_round of train is covered by a synonym group. The rule records aliases only from _process_synonyms_group and params['x'] = params['y'], so these names are separate parameter:python entries or absent, not aliases. The upstream documentation presents verbose_eval and nfold as aliases (docs/en/references/training-parameters/output.md, docs/en/concepts/python-reference_cv.md).",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/python-package/catboost/core.py"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-010",
+      "unit": "GATE-FEATREG-001",
+      "title": "grow_policy Region is not in the upstream training parameter documentation",
+      "description": "Sampled comparison with the documentation: EGrowPolicy has SymmetricTree, Lossguide, Depthwise and Region; docs/en/references/training-parameters/common.md lists only SymmetricTree, Depthwise and Lossguide for grow_policy.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/private/libs/options/enums.h"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-011",
+      "unit": "GATE-FEATREG-001",
+      "title": "score_function values SolarL2, LOOL2 and SatL2 are not documented",
+      "description": "Sampled comparison with the documentation: EScoreFunction has SolarL2, Cosine, NewtonL2, NewtonCosine, LOOL2, SatL2 and L2; the score_function section of the training parameter documentation lists only Cosine, L2, NewtonCosine and NewtonL2.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/private/libs/options/enums.h"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-012",
+      "unit": "GATE-FEATREG-001",
+      "title": "leaf_estimation_method Simple is not documented",
+      "description": "Sampled comparison with the documentation: ELeavesEstimation has Gradient, Newton, Exact and Simple, and Simple is the GPU default for YetiRankPairwise (catboost_options.cpp); the leaf_estimation_method documentation lists only Newton, Gradient and Exact.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/private/libs/options/catboost_options.cpp"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
     }
   ]
 }
