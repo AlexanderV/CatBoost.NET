@@ -198,10 +198,12 @@ class CompletenessTests(UpstreamTestsRegistryTestCase):
 
     def test_removed_field_is_named_with_the_test(self):
         victim = "catboost/pytest/test.py::TestX::test_beta"
+        pristine = self.registry_path.read_bytes()
         for field in REQUIRED:
             if field == "upstream_test_id":
                 continue
             with self.subTest(field=field):
+                self.registry_path.write_bytes(pristine)
                 registry = self.registry()
                 del self.entry(registry, victim)[field]
                 self.save(registry)
