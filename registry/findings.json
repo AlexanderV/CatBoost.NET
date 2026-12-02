@@ -156,6 +156,45 @@
       "date": "2026-12-02",
       "status": "open",
       "resolution": null
+    },
+    {
+      "id": "FND-013",
+      "unit": "GATE-FEATREG-001",
+      "title": "Data file formats have no format entry",
+      "description": "GATE-FEATREG-001 section 2.3 takes formats only from EModelType and EColumn. The data formats of specification section 3 have no format entry: the dataset loader schemes dsv, libsvm and quantized (catboost/libs/data/cb_dsv_loader.cpp, libsvm_loader.cpp, catboost/private/libs/quantized_pool/loader.cpp), the pairs loader schemes dsv-flat, dsv-grouped and dsv-grouped-with-idx (catboost/libs/data/pairs_data_loaders.cpp), and other file formats such as borders and baseline files. The completeness check follows the same rule, so it passes without them. A test session has to extend the rule and the tests.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/libs/data/pairs_data_loaders.cpp"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-014",
+      "unit": "GATE-FEATREG-001",
+      "title": "Arguments of most public Python methods have no parameter entry",
+      "description": "The rule takes parameter:python names from __init__ of the four CatBoost classes, train, cv and the synonym rules only. Arguments of other public methods and functions in core.py and utils.py that match no such name have no parameter entry, for example sample_weight (fit), param_grid (grid_search), n_iter (randomized_search), shap_mode (get_feature_importance) and prior_iterations (sample_gaussian_process). The completeness check follows the same rule, so it passes without them. A test session has to extend the rule and the tests.",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/python-package/catboost/core.py"
+      },
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
+    },
+    {
+      "id": "FND-015",
+      "unit": "GATE-FEATREG-001",
+      "title": "The completeness check accepts empty or wrongly typed values of several fields",
+      "description": "GATE-FEATREG-001 section 2.5 defines no violation code for the values of platform, acceptance_criterion, tests, csharp_counterpart, notes, not_feature_reason and aliases, so check_upstream_features.py checks that these fields exist but accepts empty or wrongly typed values. Their values are checked only where another rule needs them: csharp_counterpart for ported, not_feature_reason for not-a-feature, notes of per_object_feature_penalties, and aliases that the sources require (a non-list aliases passes for an entry without source aliases). A test session has to add the codes and the tests.",
+      "source": null,
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "status": "open",
+      "resolution": null
     }
   ]
 }

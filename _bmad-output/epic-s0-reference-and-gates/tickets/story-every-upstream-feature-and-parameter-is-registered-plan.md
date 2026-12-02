@@ -3,14 +3,14 @@ title: 'Every upstream feature and parameter is registered'
 type: feature
 ticket: '8'
 created: '2026-12-02'
-status: in-progress
+status: built
 baseline_revision: '5cf03d4587f9c0047fb87b9ac5c0f1fc407fe928'
 route: 'full'
 route_source: 'auto'
 risk: 'high'
-review: ''
-review_source: ''
-lenses_ran: []
+review: 'quick'
+review_source: 'pinned'
+lenses_ran: ['quick']
 review_loop_iteration: 0
 context:
   - '{project-root}/_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md'
@@ -75,7 +75,7 @@ context:
 - [x] `registry/feature-exclusions.json` -- виключення R/JVM/Spark з причиною та статусом `proposed` -- рішення 2а
 - [x] `tests/Gates/check_upstream_features.py` -- незалежна команда повноти -- критерії 1-3
 - [x] `registry/findings.json`, `registry/limitations.json` -- вибіркова звірка з документацією, ризик `UsedFeaturesPerObject` -- Notes
-- [ ] `registry/README.md`, `tests/Gates/README.md`, `AGENTS.md` -- формат, переліки звірки за видами, команди -- критерії 2, 4
+- [x] `registry/README.md`, `tests/Gates/README.md`, `AGENTS.md` -- формат, переліки звірки за видами, команди -- критерії 2, 4
 
 **Acceptance Criteria:**
 - Given джерела на зафіксованому SHA, when виконано команду повноти, then кожна позиція всіх видів має запис з усіма полями реєстру.
@@ -87,10 +87,16 @@ context:
 
 - 2026-12-02, сесія тестів (AD-18) завершена: пункти 1-2 Execution зроблені, 49 самотестів червоні, бо скриптів ще немає. Сесія реалізації виконує пункти 3-7 і не змінює тести та TestSpec; хибний тест чи пропуск у правилах переліку записує як знахідку. Конкретний контракт (CLI, формати, правила переліку, коди порушень): `tests/TestSpecs/GATE-FEATREG-001.md`.
 - 2026-12-02, сесія реалізації: пункти 3-6 зроблені; тести й TestSpec не змінювалися. 1613 записів, 87 виключень (усі `proposed`). Пропуски правил переліку: знахідки FND-005…FND-009 (потрібна окрема тестова сесія); розбіжності з документацією: FND-010…FND-012. Пункт 7 виконано частково: `AGENTS.md` не змінено, бо сесія реалізації отримала завдання від агента, а не від власника.
+- 2026-12-02, оркестратор: рядок про реєстр додано в `AGENTS.md` (пункт 7 плану), пункт завершено.
 
 ## Plan Change Log
 
 ## Review Triage Log
+
+- quick: формати даних і пар (`dsv`, `libsvm`, `dsv-grouped` тощо) не зареєстровані -- `medium`, patch (FND-013): серед записів `format` лише `EModelType` і `EColumn`, а реєстрацію завантажувачів видно в `libs/data`; правило задає TestSpec, тож за планом це знахідка.
+- quick: аргументи інших публічних методів Python не мають записів -- `medium`, patch (FND-014): вибіркові 15 імен відсутні в назвах і aliases реєстру.
+- quick: команда повноти не повністю незалежна від генератора -- `low`, patch (формулювання `registry/README.md`): регулярні вирази C++ майже однакові; спільний імпорт відсутній.
+- quick: команда повноти приймає порожні чи хибно типізовані значення полів -- `medium`, patch (FND-015): `entry_violations` перевіряє для них лише наявність ключа; TestSpec 2.5 не має коду.
 
 ## Design Notes
 

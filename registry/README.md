@@ -131,8 +131,8 @@ python3 tests/Gates/check_upstream_features.py [--root <каталог>] [--sour
 | `operation:cpp-api` | публічні методи `ModelCalcerWrapper` (`wrapped_calcer.h`) |
 | `operation:cli` | `AddMode` у `catboost/app/*.cpp` (`<режим>` або `<режим>.<підрежим>`) |
 
-Відомі пропуски цих правил записані в `findings.json` (`FND-005`…`FND-009`): перелік вважати повним лише в межах таблиці.
+Відомі пропуски цих правил записані в `findings.json` (`FND-005`…`FND-009`, `FND-013`, `FND-014`): перелік вважати повним лише в межах таблиці. Значення частини полів команда не перевіряє (`FND-015`).
 
 **Виключення прив'язок: `feature-exclusions.json`.** Параметри, що є лише в R (`@param` та `\item <ім'я>` у `catboost/R-package/R/*.R`), Spark (`final val ...Param` у `params/*.scala`) чи JVM (аргументи `public` методів у `src/main/java`). Ім'я покрите ядром, якщо збігається з назвою чи alias запису `parameter` без урахування регістру та `_`, `-`, `.`; кожне непокрите має запис `{"name", "binding", "source", "reason", "status", "approval"}`. `status` `proposed` чи `approved`; `approved` ставить власник продукту разом з `approval` `{"by", "date"}`. Записи ведуться вручну.
 
-**Повнота.** `check_upstream_features.py` не використовує генератор: Python читає через `tokenize` (генератор через `ast`), C++ власними регулярними виразами. Код `0`: `check_upstream_features: ok`; `1`: рядки `violation: <код>: <key> [<деталь>]`; `2`: `error: ...`. Коди порушень: `tests/TestSpecs/GATE-FEATREG-001.md`, розділ 2.5.
+**Повнота.** `check_upstream_features.py` не імпортує генератор і перелічує джерела власним кодом: Python читає через `tokenize` (генератор через `ast`). Незалежність часткова: правила переліку спільні, а кілька регулярних виразів для C++ та інших файлів майже збігаються з генераторовими, тому спільна сліпа пляма пройде непоміченою. Код `0`: `check_upstream_features: ok`; `1`: рядки `violation: <код>: <key> [<деталь>]`; `2`: `error: ...`. Коди порушень: `tests/TestSpecs/GATE-FEATREG-001.md`, розділ 2.5.
