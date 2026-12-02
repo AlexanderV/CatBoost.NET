@@ -78,3 +78,4 @@ CI додає conformance, перегенерацію fixtures і перевір
 - From story 2: reference/run.sh requires the local image .Id to equal reference.lock image.image_id (a pull by digest on a classic Docker store would be refused); run.sh --image <ref> only compares with committed fixtures and writes nothing.
 - Story 3: reference/run.sh without arguments needs both images; CI pulls the instrumented one by instrumented.instrumented_published_digest from reference/reference.lock.
 - Зі story 4: гейти не ловлять `<Import>` із `reference/`, а ліцензійний гейт не перевіряє залежності образу еталона (2026-12-01).
+- From story 8: check_upstream_features.py is not in CI yet (needs the reference image); open findings FND-005..009 and FND-013..015 mean the feature registry is complete only within its enumeration rules.
