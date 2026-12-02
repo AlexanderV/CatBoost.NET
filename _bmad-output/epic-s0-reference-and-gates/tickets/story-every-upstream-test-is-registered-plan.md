@@ -3,14 +3,14 @@ title: 'Every upstream test is registered'
 type: feature
 ticket: '7'
 created: '2026-12-02'
-status: in-progress
+status: built
 baseline_revision: 'b5762f3ba79486b15d37118954b854a7e531038c'
 route: 'full'
 route_source: 'auto'
 risk: 'high'
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - '{project-root}/_bmad-output/arch-spine-catboost-net/arch-spine-catboost-net.md'
@@ -59,12 +59,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:** (перші два пункти — сесія тестів; решта — окрема сесія реалізації)
-- [ ] `tests/TestSpecs/GATE-TESTREG-001.md` -- TestSpec повноти реєстру тестів -- AD-18
-- [ ] `tests/Gates/test_check_upstream_tests.py` -- червоні самотести: пропуск запису, пропуск поля, відсутні джерела, непогоджений `unfit` -- критерії 2, 3
-- [ ] `registry/inventory_upstream_tests.py` -- генератор реєстру з джерел upstream -- критерій 1
-- [ ] `registry/upstream-tests.json` -- згенерований реєстр -- критерій 1
-- [ ] `tests/Gates/check_upstream_tests.py` -- команда повноти з незалежним підрахунком -- критерії 1-3, Notes (високий ризик)
-- [ ] `registry/README.md`, `AGENTS.md` -- формат реєстру, команда повноти, відмова від Gortex -- критерії 4, 5
+- [x] `tests/TestSpecs/GATE-TESTREG-001.md` -- TestSpec повноти реєстру тестів -- AD-18
+- [x] `tests/Gates/test_check_upstream_tests.py` -- червоні самотести: пропуск запису, пропуск поля, відсутні джерела, непогоджений `unfit` -- критерії 2, 3
+- [x] `registry/inventory_upstream_tests.py` -- генератор реєстру з джерел upstream -- критерій 1
+- [x] `registry/upstream-tests.json` -- згенерований реєстр -- критерій 1
+- [x] `tests/Gates/check_upstream_tests.py` -- команда повноти з незалежним підрахунком -- критерії 1-3, Notes (високий ризик)
+- [x] `registry/README.md`, `AGENTS.md` -- формат реєстру, команда повноти, відмова від Gortex -- критерії 4, 5
 
 **Acceptance Criteria:**
 - Given згенерований реєстр, when виконано команду повноти, then exit 0 і кожен тест із джерел має всі поля або явні `null`.

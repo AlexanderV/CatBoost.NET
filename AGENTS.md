@@ -25,7 +25,7 @@
 ## Запуск і перевірка
 
 - .NET SDK 10.0.404 без roll-forward (`global.json`; у WSL `~/.dotnet/dotnet`). Build: `dotnet build CatBoost.sln` (будь-яке попередження є помилкою). Test: `dotnet test CatBoost.sln`.
-- Гейти (контракт у `tests/Gates/README.md`): один раз `npm ci --prefix tests/Gates`; дублікати `python3 tests/Gates/check_duplicates.py`; ліцензії `dotnet restore CatBoost.sln && python3 tests/Gates/check_licenses.py`; самотести гейтів на навмисних порушеннях `python3 -m unittest discover tests/Gates`.
+- Гейти (контракт у `tests/Gates/README.md`): один раз `npm ci --prefix tests/Gates`; дублікати `python3 tests/Gates/check_duplicates.py`; ліцензії `dotnet restore CatBoost.sln && python3 tests/Gates/check_licenses.py`; самотести гейтів на навмисних порушеннях `python3 -m unittest discover tests/Gates`; повнота реєстру тестів upstream `python3 tests/Gates/check_upstream_tests.py` (потрібен образ еталона), реєстр перегенеровує `python3 registry/inventory_upstream_tests.py`; формат у `registry/README.md`, Gortex для цього не використовується (spike 10).
 - Новий пакет: версія лише в `Directory.Packages.props`, закоміть оновлені `packages.lock.json` і додай запис у `registry/licenses.json`.
 - Шаблон TestSpec: `tests/TestSpecs/_template.md`; схема ID `AREA-NAME-NNN` і реєстри знахідок, обмежень та винятків: `registry/README.md`.
 - CI (`.github/workflows/ci.yml`) на кожному MR у `master`: `build-test (linux-x64)` і `build-test (windows-x64)` (restore з `--locked-mode`, build, test), `gates (linux-x64)` (гейти, їх самотести, Python-тести `reference/`). Нове попередження NuGet audit робить CI червоним навіть без змін: онови пакет, а послаблення погоджує власник.

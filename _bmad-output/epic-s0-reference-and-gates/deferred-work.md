@@ -14,3 +14,7 @@
 - source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/spike-gortex-upstream-catboost-plan.md`
   summary: Spike 10 report lacks the input/output token split, per-query memory and a path listing of `~/.claude` changes that criteria 1 and 3 ask for.
   evidence: Session reports give only total tokens; the host Claude Code session changed `~/.claude` files, so the strict before/after check could not be shown; the report states both limits and the owner can decide whether they matter for the Gortex decision.
+
+- source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/story-every-upstream-test-is-registered-plan.md`
+  summary: `check_upstream_tests.py` validates only presence of `platform`, `acceptance_criterion`, `tests` and `kind`, not their types or allowed values.
+  evidence: `platform: null` or `tests: "x"` passes `check_entries`; low severity, the README lists `bad-kind` but it fires only on a kind mismatch with the independent count.
