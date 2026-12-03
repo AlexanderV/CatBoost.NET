@@ -52,6 +52,14 @@ SPARK = ("catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/
          "TrainingParams.scala")
 JVM = "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
 CONCEPTS = "catboost/docs/en/concepts/"
+INIT = PYTHON + "__init__.py"
+PYX = PYTHON + "_catboost.pyx"
+UTILS = PYTHON + "utils.py"
+LOSS = OPTIONS + "loss_description.cpp"
+YETIRANK = "catboost/private/libs/algo/yetirank_helpers.cpp"
+LOADERS = "catboost/libs/data/loaders.cpp"
+INPUT_DOC = CONCEPTS + "input-data_custom-borders.md"
+OUTPUT_DOC = CONCEPTS + "output-data_roc-curve-points.md"
 
 TREE = {
     PLAIN: """
@@ -99,6 +107,12 @@ struct TMetricOptions {
 """,
     ENUMS: """
 #pragma once
+
+enum class ELossFunction {
+    Logloss,
+    AUC,
+    YetiRank
+};
 
 enum class EGrowPolicy {
     SymmetricTree,
@@ -178,6 +192,55 @@ static TVector<THolder<IMetric>> CreateMetric(ELossFunction metric) {
     validParams.insert(NCatboostOptions::TMetricOptions::PREDICTION_BORDER_PARAM);
     validParams.insert("hints");
 }
+
+TVector<TParamSet> TCrossEntropyMetric::ValidParamSets() {
+    return {
+        TParamSet{
+            {
+                TParamInfo{"use_weights", false, true}
+            },
+            ""
+        }
+    };
+}
+
+TVector<TParamSet> TAUCMetric::ValidParamSets() {
+    return {
+        TParamSet{
+            {
+                TParamInfo{"use_weights", false, false}
+            },
+            ""
+        },
+        TParamSet{
+            {
+                TParamInfo{"type", false, "Mu"}
+            },
+            "Multiclass"
+        }
+    };
+}
+
+static bool IsSkipInMetricsParamsExport(ELossFunction lossFunction) {
+    switch (lossFunction) {
+        case ELossFunction::YetiRank:
+            // objectives, cannot be used as metrics
+            return true;
+        default:
+            return false;
+    }
+}
+
+TVector<TParamSet> ValidParamSets(ELossFunction metric) {
+    switch (metric) {
+        case ELossFunction::Logloss:
+            return TCrossEntropyMetric::ValidParamSets();
+        case ELossFunction::AUC:
+            return TAUCMetric::ValidParamSets();
+        case ELossFunction::YetiRank:
+            return {};
+    }
+}
 """,
     CACHING: """
 TVector<THolder<IMetric>> TKappaMetric::Create(const TMetricConfig& config) {
@@ -245,13 +308,39 @@ class CatBoostRanker(CatBoost):
         pass
 
 
-def train(pool=None, params=None, num_boost_round=None):
+is_maximizable_metric = _catboost.is_maximizable_metric
+_cv = _catboost._cv
+
+
+def train(pool=None, params=None, num_boost_round=None, dtrain=None, iterations=None,
+          evals=None, eval_set=None):
     def inner(not_public):
         pass
 
+    if dtrain is not None:
+        if pool is None:
+            pool = dtrain
+    if num_boost_round is not None:
+        iterations = num_boost_round
+    if evals is not None:
+        eval_set = evals
+    local_name = pool
 
-def cv(pool=None, fold_count=None, **kwargs):
-    pass
+
+def cv(pool=None, fold_count=None, nfold=None, seed=None, partition_random_seed=0, **kwargs):
+    if seed is not None:
+        partition_random_seed = seed
+    if nfold is None and fold_count is None:
+        fold_count = 3
+    elif fold_count is None:
+        fold_count = nfold
+
+
+def _process_verbose(verbose=None, verbose_eval=None, silent=None):
+    if silent is not None:
+        verbose = not silent
+    elif verbose_eval is not None:
+        verbose = verbose_eval
 
 
 def _process_synonyms_groups(params):
@@ -265,7 +354,112 @@ def _process_synonyms(params):
         params['loss_function'] = params['objective']
         del params['objective']
 """,
-    PYTHON + "utils.py": "def create_cd(label=None):\n    pass\n",
+    UTILS: """
+def create_cd(label=None):
+    pass
+
+
+def sum_models(models, weights=None):
+    pass
+
+
+def save_model(export_parameters=None, *args, **kwargs):
+    pass
+
+
+def get_object_importance(top_size=-1, type='Average', ostr_type=None):
+    if ostr_type is not None:
+        type = ostr_type
+
+
+def _private_function(secret_argument):
+    pass
+""",
+    INIT: """
+from .core import (
+    Pool, CatBoost, FeaturesData, CatBoostError, train
+)  # noqa
+from .version import VERSION as __version__  # noqa
+__all__ = [
+    'Pool', 'CatBoost', 'FeaturesData', 'CatBoostError', 'CatboostError',
+    'train', '_private_export'
+]
+
+# API compatibility alias.
+CatboostError = CatBoostError
+
+try:
+    from .widget import MetricVisualizer  # noqa
+    __all__.extend(['MetricVisualizer'])
+except Exception:
+    pass
+""",
+    PYX: """
+class CatBoostError(Exception):
+    pass
+
+
+class FeaturesData(object):
+    def __init__(self, num_feature_data=None):
+        pass
+
+    def get_object_count(self):
+        pass
+
+    def _check(self, hidden_argument):
+        pass
+
+
+class NotExported(object):
+    def not_exported(self, not_exported_argument):
+        pass
+
+
+cdef class _Hidden:
+    def hidden(self):
+        pass
+""",
+    LOSS: """
+int NCatboostOptions::GetYetiRankPermutations(const TLossDescription& lossFunctionConfig) {
+    return GetParamOrDefault(lossFunctionConfig, "permutations", 10);
+}
+
+double NCatboostOptions::GetLqParam(const TLossDescription& lossFunctionConfig) {
+    const auto& lossParams = lossFunctionConfig.GetLossParamsMap();
+    CB_ENSURE(lossParams.contains("q"), "q is mandatory");
+    // return GetParamOrDefault(lossFunctionConfig, "commented_out", 1);
+    return FromString<double>(lossParams.at("q"));
+}
+
+void Other(const NJson::TJsonValue& options) {
+    options.contains("not_a_loss_param");
+}
+""",
+    YETIRANK: """
+void Configure(const NCatboostOptions::TLossDescription& lossDescription, const TConfig& config) {
+    const auto& params = lossDescription.GetLossParamsMap();
+    if (auto it = params.find("mode"); it != params.end()) {
+    }
+    NumNeighbors = NCatboostOptions::GetParamOrDefault(params, "num_neighbors", 1);
+    CB_ENSURE(config.GetParamsMap().contains("beta"), "beta is mandatory");
+    const double nu = NCatboostOptions::GetParamOrDefault(config.GetParamsMap(), "nu", 0.01);
+}
+""",
+    LOADERS: """
+namespace {
+    TDatasetLoaderFactory::TRegistrator<TCBDsvDataLoader> DefDataLoaderReg("");
+    TDatasetLoaderFactory::TRegistrator<TCBDsvDataLoader> CBDsvDataLoaderReg("dsv");
+    TDatasetLoaderFactory::TRegistrator<TLibSvmDataLoader> LibSvmDataLoaderReg("libsvm");
+    NCB::TDatasetLoaderFactory::TRegistrator<NCB::TCBQuantizedDataLoader>
+        CBQuantizedDataLoaderReg("quantized");
+    // TDatasetLoaderFactory::TRegistrator<TCBDsvDataLoader> OldReg("commented");
+    TLineDataReaderFactory::TRegistrator<TFileLineDataReader> LineReaderReg("plumbing");
+    TPairsDataLoaderFactory::TRegistrator<TDsvFlatPairsLoader> DsvFlatPairsReg("dsv-flat");
+    TBaselineReaderFactory::TRegistrator<TDsvBaselineReader> DsvBaselineReaderReg("dsv");
+}
+""",
+    INPUT_DOC: "# Custom borders\n",
+    OUTPUT_DOC: "# ROC curve points\n",
     PYTHON + "eval/catboost_evaluation.py": (
         "class CatboostEvaluation(object):\n    def eval_features(self):\n        pass\n"),
     PYTHON + "_private_module.py": "def not_public():\n    pass\n",
@@ -368,6 +562,23 @@ private:
 #' }
 catboost.train <- function(learn_pool, params = list()) {
 }
+
+catboost.from_matrix <- function(float_and_cat_features_data, label = NULL,
+                                 pairs_path = "", delimiter = ",", ...) {
+  helper <- function(nested_only) {
+  }
+}
+
+catboost.caret$grid <- function(x_values) {
+}
+
+catboost.shrink <- function(f) {
+}
+
+catboost.get_object_importance <- function(top_size = -1, ostr_type = NULL, weights = c(1, 2),
+                                           models, export_parameters, Lossguide, cbm,
+                                           average, q) {
+}
 """,
     SPARK: """
 trait TrainingParamsTrait {
@@ -398,6 +609,13 @@ PYTHON_FEATURES = (
     "catboost.core.cv", "catboost.core._CatBoostBase.get_metadata", "catboost.utils.create_cd",
     "catboost.eval.catboost_evaluation.CatboostEvaluation",
     "catboost.eval.catboost_evaluation.CatboostEvaluation.eval_features",
+    "catboost.utils.sum_models", "catboost.utils.save_model",
+    "catboost.utils.get_object_importance",
+    # public names without a .py definition
+    "catboost.FeaturesData", "catboost.FeaturesData.get_object_count", "catboost.CatBoostError",
+    "catboost.CatboostError", "catboost.MetricVisualizer", "catboost.core.is_maximizable_metric",
+    # generated metric classes
+    "catboost.metrics.Logloss", "catboost.metrics.AUC", "catboost.metrics.AUCMulticlass",
 )
 
 
@@ -407,7 +625,19 @@ def keys(prefix: str, *names: str) -> set:
 
 EXPECTED_KEYS = (
     keys("feature:python", *PYTHON_FEATURES)
-    | keys("feature:docs", "loss-functions", "python-reference_pool")
+    | keys("feature:docs", "loss-functions", "python-reference_pool",
+           "input-data_custom-borders", "output-data_roc-curve-points")
+    | keys("parameter:metric", "TCrossEntropyMetric.use_weights", "TAUCMetric.use_weights",
+           "TAUCMetric.type", "loss.permutations", "loss.q", "loss.mode", "loss.num_neighbors",
+           "loss.beta", "loss.nu")
+    | keys("parameter:python", "data", "label", "rindex", "models", "weights",
+           "export_parameters", "top_size", "type", "num_feature_data", "eval_set",
+           "partition_random_seed", "verbose")
+    | keys("format:dataset", "dsv", "libsvm", "quantized")
+    | keys("format:pairs", "dsv-flat")
+    | keys("format:baseline", "dsv")
+    | keys("format:file", "input-data_custom-borders", "output-data_roc-curve-points")
+    | keys("algorithm:ELossFunction", "Logloss", "AUC", "YetiRank")
     | keys("parameter:training", "loss_function", "iterations", "learning_rate", "od_wait",
            "simple_ctr", "per_object_feature_penalties", "text_processing", "tokenizers",
            "embedding_calcers")
@@ -438,6 +668,12 @@ EXPECTED_ALIASES = {
     "parameter:python:iterations": ["num_boost_round"],
     "parameter:python:depth": ["max_depth"],
     "parameter:python:loss_function": ["objective"],
+    "parameter:python:pool": ["dtrain"],
+    "parameter:python:eval_set": ["evals"],
+    "parameter:python:fold_count": ["nfold"],
+    "parameter:python:partition_random_seed": ["seed"],
+    "parameter:python:verbose": ["silent", "verbose_eval"],
+    "parameter:python:type": ["ostr_type"],
     "format:model:CatboostBinary": ["catboost", "cbm"],
     "format:model:Json": ["json"],
 }
@@ -458,6 +694,14 @@ VICTIMS = (
     "operation:c-api-train:TrainCatBoost",
     "operation:cpp-api:CalcFlat",
     "operation:cli:metadata.get",
+    "feature:python:catboost.FeaturesData.get_object_count",
+    "feature:python:catboost.metrics.AUCMulticlass",
+    "parameter:metric:loss.num_neighbors",
+    "parameter:python:top_size",
+    "format:dataset:libsvm",
+    "format:pairs:dsv-flat",
+    "format:baseline:dsv",
+    "format:file:input-data_custom-borders",
 )
 
 # binding, name, source file: parameters of R, Spark and JVM that the core does not have
@@ -467,7 +711,17 @@ EXCLUDED = (
     ("spark", "sparkPartitionCount", SPARK),
     ("jvm", "numericFeatures", JVM),
     ("jvm", "catFeatures", JVM),
+    ("r", "float_and_cat_features_data", R_FILE),
+    ("r", "pairs_path", R_FILE),
+    ("r", "delimiter", R_FILE),
+    ("r", "x_values", R_FILE),
+    # equals only the short CLI flag -f
+    ("r", "f", R_FILE),
 )
+
+# present in the Python package, an algorithm, a format alias or a metric parameter
+NOT_EXCLUDABLE = ("top_size", "weights", "models", "export_parameters", "ostr_type",
+                  "Lossguide", "cbm", "average", "q")
 
 UPSTREAM_TESTS = (
     ("CATBOOST-TEST-001", "catboost/pytest/test.py::test_per_object_feature_penalties"),
@@ -775,6 +1029,34 @@ class CompletenessTests(FeatureRegistryTestCase):
                          [("missing-risk-note", PENALTIES, None)])
 
 
+class ValueTests(FeatureRegistryTestCase):
+    VICTIM = "format:column:Num"
+
+    def test_empty_or_wrongly_typed_value_is_named(self):
+        pristine = self.registry_path.read_bytes()
+        cases = (
+            ("platform", (None, "", "  ", 1)),
+            ("acceptance_criterion", (None, "", "  ", ["criterion"])),
+            ("tests", (None, "MODEL-JSON-001", {}, [1], [" "])),
+            ("csharp_counterpart", ("", "  ", 1, [])),
+            ("notes", (1, [], {})),
+            ("not_feature_reason", (1, [], {})),
+            ("aliases", (None, "alias", {}, [1], [" "])),
+        )
+        for field, values in cases:
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    self.registry_path.write_bytes(pristine)
+                    self.change(self.VICTIM, **{field: value})
+                    self.assertEqual(self.violations(self.check()),
+                                     [("bad-value", self.VICTIM, field)])
+
+    def test_filled_optional_values_pass(self):
+        self.change(self.VICTIM, csharp_counterpart="CatBoost.Data.Column", notes="A note.",
+                    tests=["DATA-COLUMN-001"], aliases=["Number"])
+        self.assert_ok(self.check())
+
+
 class NotAFeatureTests(FeatureRegistryTestCase):
 
     def test_feature_and_operation_with_a_reason_pass(self):
@@ -890,10 +1172,81 @@ class ExclusionTests(FeatureRegistryTestCase):
                          [("stale-exclusion", "exclusion:spark:learningRate", None)])
 
 
+class BindingRuleTests(FeatureRegistryTestCase):
+
+    def test_exclusion_of_a_name_the_core_cli_or_python_has_is_a_violation(self):
+        pristine = self.exclusions()
+        for name in NOT_EXCLUDABLE:
+            with self.subTest(name=name):
+                exclusions = json.loads(json.dumps(pristine))
+                exclusions["entries"].append(
+                    dict(exclusions["entries"][0], binding="r", name=name,
+                         source={"sha": SHA, "path": R_FILE}))
+                write(self.root / EXCLUSIONS, exclusions)
+                self.assertEqual(self.violations(self.check()),
+                                 [("stale-exclusion", f"exclusion:r:{name}", None)])
+
+    def test_new_r_function_argument_without_documentation_is_named(self):
+        self.append_source(R_FILE, "catboost.new <- function(undocumented_argument) {\n}\n")
+        self.assertEqual(self.violations(self.check()),
+                         [("missing-exclusion", "exclusion:r:undocumented_argument", None)])
+
+
+class SourceRuleTests(FeatureRegistryTestCase):
+    """A new construct in the sources is reported: the rules enumerate, they do not list names."""
+
+    def test_new_upstream_constructs_are_missing(self):
+        def appended(file, text):
+            return file, TREE[file] + text
+
+        def edited(file, old, new):
+            self.assertEqual(TREE[file].count(old), 1, old)
+            return file, TREE[file].replace(old, new)
+
+        cases = (
+            (appended(LOSS, 'int F() { return GetParamOrDefault(config, "new_loss", 1); }\n'),
+             "parameter:metric:loss.new_loss"),
+            (appended(LOADERS, 'TDatasetLoaderFactory::TRegistrator<TNew> A("new-scheme");\n'),
+             "format:dataset:new-scheme"),
+            (appended(LOADERS, 'TPairsDataLoaderFactory::TRegistrator<TNew> B("new-pairs");\n'),
+             "format:pairs:new-pairs"),
+            (edited(PYX, "    def _check", "    def new_method(self):\n        pass\n\n"
+                                          "    def _check"),
+             "feature:python:catboost.FeaturesData.new_method"),
+            (appended(CORE, "\nis_new = _catboost.is_new\n"), "feature:python:catboost.core.is_new"),
+            (edited(UTILS, "def create_cd(label=None):",
+                    "def create_cd(label=None, new_argument=None):"),
+             "parameter:python:new_argument"),
+        )
+        for (file, text), key in cases:
+            with self.subTest(key=key):
+                self.add_source(file, text)
+                self.assertEqual(self.violations(self.check()), [("missing-entry", key, None)])
+                self.add_source(file, TREE[file])
+
+    def test_new_synonym_resolved_in_code_is_a_missing_alias(self):
+        old = "def create_cd(label=None):\n    pass\n"
+        self.assertEqual(TREE[UTILS].count(old), 1)
+        self.add_source(UTILS, TREE[UTILS].replace(
+            old, "def create_cd(label=None, target=None):\n"
+                 "    if target is not None:\n        label = target\n"))
+        self.assertEqual(self.violations(self.check()),
+                         [("missing-alias", "parameter:python:label", "target")])
+
+
 class UnusableInputTests(FeatureRegistryTestCase):
 
     LISTS = (
-        ("feature:docs", (CONCEPTS + "loss-functions.md", CONCEPTS + "python-reference_pool.md")),
+        ("feature:docs", (CONCEPTS + "loss-functions.md", CONCEPTS + "python-reference_pool.md",
+                          INPUT_DOC, OUTPUT_DOC)),
+        ("feature:export", (INIT, PYX, CORE)),
+        ("feature:metric-class", (METRIC,)),
+        ("parameter:method", (CORE, UTILS, PYX)),
+        ("parameter:loss", (LOSS, YETIRANK)),
+        ("format:dataset", (LOADERS,)),
+        ("format:pairs", (LOADERS,)),
+        ("format:baseline", (LOADERS,)),
+        ("format:file", (INPUT_DOC, OUTPUT_DOC)),
         ("feature:python", (CORE, PYTHON + "utils.py", PYTHON + "eval/catboost_evaluation.py")),
         ("parameter:training", (PLAIN, TEXT, EMBEDDING)),
         ("parameter:cli", (BIND, ROC)),

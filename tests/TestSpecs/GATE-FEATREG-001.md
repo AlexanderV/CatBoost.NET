@@ -3,7 +3,7 @@
 - **ID:** GATE-FEATREG-001
 - **Title:** upstream-features.json lists every upstream feature, parameter, format, algorithm, platform and operation; check_upstream_features.py proves completeness
 - **Status:** Red
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-03
 
 ## 1. Sources
 
@@ -14,6 +14,8 @@
 | S3 | requirement | _bmad-output/epic-s0-reference-and-gates/tickets/story-every-upstream-feature-and-parameter-is-registered.md, requirements 1-4 and Notes |
 | S4 | requirement | story-every-upstream-feature-and-parameter-is-registered-plan.md, frozen intent, owner decisions of 2026-12-02 and I/O matrix |
 | S5 | C++ and other upstream sources at b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084 | the files named in section 2.3; read to fix the syntax the enumeration rules accept, none is ported |
+| S6 | requirement | product owner, test session of 2026-12-03: close FND-005…009 and FND-013…015; rules enumerate upstream sources instead of listing missed names; an exclusion is allowed only for what the core, the CLI and the Python package do not have; no existing check is weakened |
+| S7 | requirement | registry/findings.json, FND-005…FND-009, FND-013…FND-015 |
 | - | upstream test | none |
 
 ## 2. Behaviour under test
@@ -82,6 +84,18 @@ within a list.
 | `operation:cpp-api` | public methods of `ModelCalcerWrapper` in `catboost/libs/model_interface/wrapped_calcer.h`, without constructors and destructor; overloads are one entry | none |
 | `operation:cli` | `AddMode("x"` in `catboost/app/*.cpp`: name `x` in `main.cpp`; in `mode_<m>.cpp` name `<m>.x` (`_` of `<m>` written `-`) | none |
 
+Further lists (S6, S7). The first column is the list name used in the exit 2 message; each list is
+checked for emptiness on its own. A key produced by several lists is one entry.
+
+| List name | `kind:scope` and items | Aliases |
+|-----------|------------------------|---------|
+| `parameter:loss` (FND-005) | `parameter:metric`, name `loss.<p>`, for every loss parameter read in `.cpp`/`.h` under `catboost/libs/` and `catboost/private/libs/` (not `ut`): the literal second argument of `GetParamOrDefault(`; the literal of `M.find("p")`, `M.contains("p")`, `M.at("p")` where `M` is a `GetLossParamsMap()` or `GetParamsMap()` call, a variable named `lossParams` or `metricParams`, or a variable initialised in that file from one of those calls. Other objects do not count | none |
+| `feature:export` (FND-006) | `feature:python`. (a) Public names of `catboost/__init__.py` (strings of `__all__ = [...]` and `__all__.extend([...])`, imported names, top-level assignment targets; no leading `_`) that no public `.py` module defines by a top-level `class` or `def`: `catboost.<Name>`. (b) For such a name defined as a `class` in `_catboost.pyx`: its `def` methods without a leading `_`, `catboost.<Class>.<method>`. (c) Top-level `<name> = _catboost.<x>` in a public `.py` module, `<name>` without a leading `_`: `<module>.<name>` | none |
+| `feature:metric-class` (FND-006) | `feature:python`, `catboost.metrics.<Metric><suffix>`: `<Metric>` is every enumerator of `ELossFunction` for which `IsSkipInMetricsParamsExport` (`libs/metrics/metric.cpp`) does not return true; the suffixes are the last strings of the `TParamSet`s in `<Class>::ValidParamSets()`, `<Class>` being what `ValidParamSets(ELossFunction)` returns for that case | none |
+| `parameter:method` (FND-009, FND-014) | `parameter:python`: argument names (not `self`, `cls`, `*args`, `**kwargs`) of every function and method that is a `feature:python` item of a `.py` file, of the `__init__` of its public classes, and of the methods and `__init__` of the classes of (b) | In every function of a public `.py` module, `C = A` or `C = not A` where `C` and `A` are different arguments of that function makes `A` an alias of `C` (`C` gets an entry; `A` gets none) |
+| `format:dataset`, `format:pairs`, `format:baseline` (FND-013) | non-empty scheme strings of `TDatasetLoaderFactory::`, `TPairsDataLoaderFactory::` and `TBaselineReaderFactory::TRegistrator<...> <var>("x")` in `.cpp` under `catboost/libs/` and `catboost/private/libs/` | none |
+| `format:file` (FND-013) | stems of `catboost/docs/en/concepts/input-data_*.md` and `output-data_*.md` | none |
+
 The C/C++ API and CLI elements of the owner's four capability sources are the `operation` entries;
 `not-a-feature` with a reason marks the ones that are not capabilities.
 
@@ -93,8 +107,15 @@ The C/C++ API and CLI elements of the owner's four capability sources are the `o
 | `exclusion:spark` | `<name>` of `final val <name>: <...>Param` in `catboost/spark/**/src/main/**/params/*.scala` |
 | `exclusion:jvm` | parameter names of `public` methods and constructors in `catboost/jvm-packages/**/src/main/java/**/*.java` |
 
-A name is covered by the core when it equals the name or an alias of a `parameter` entry, ignoring
-case and `_`, `-`, `.`. Every uncovered name of a binding needs an entry in
+`exclusion:r` also holds (FND-007) the argument names, except `...`, of every function assigned at
+the start of a line (`name <- function(`, `name$member <- function(`) in `catboost/R-package/R/*.R`;
+functions nested in a body do not count.
+
+A name is covered, that is, present in the core, the CLI or the Python package, when it equals,
+ignoring case and `_`, `-`, `.`, the name or an alias of a `parameter`, `algorithm` or `format`
+entry, or the part after the last `.` of a `parameter:metric` name. Short CLI flags (aliases that
+start with `-`) cover nothing (FND-008). An exclusion of a covered name is a violation
+(`stale-exclusion`) whatever its status (S6). Every uncovered name of a binding needs an entry in
 `registry/feature-exclusions.json`: `{"schema_version": 1, "source_sha": SHA, "entries": [{"name",
 "binding": "r"|"spark"|"jvm", "source": {"sha", "path"}, "reason", "status":
 "proposed"|"approved", "approval": null | {"by", "date": "YYYY-MM-DD"}}]}`.
@@ -112,11 +133,12 @@ Its key in violations is `exclusion:<binding>:<name>`.
 | `bad-id`, `bad-key`, `bad-source` | wrong `id` pattern; `key` differs from `kind:scope:name`; wrong SHA or nonexistent path | |
 | `bad-status` | unknown status; `ported` without counterpart; `not-a-feature` on another kind; unknown exclusion status | |
 | `reason-missing` | `not-a-feature` or exclusion without a non-blank reason | |
+| `bad-value` (FND-015) | `platform` or `acceptance_criterion` not a non-blank string; `tests` or `aliases` not a list of non-blank strings; `csharp_counterpart` neither null nor a non-blank string; `notes` or `not_feature_reason` neither null nor a string | field |
 | `bad-tests` | `upstream_tests` malformed or status and `ids` inconsistent | |
 | `unknown-test` | id absent from `upstream-tests.json` | test id |
 | `missing-risk-note` | `per_object_feature_penalties` without `UsedFeaturesPerObject` in `notes` | |
 | `missing-exclusion` | binding-only parameter neither covered nor excluded | |
-| `stale-exclusion` | exclusion absent from that binding's sources, or covered by the core | |
+| `stale-exclusion` | exclusion absent from that binding's sources, or covered (2.4) | |
 | `exclusion-not-approved` | `approved` without a non-blank `by` and a `YYYY-MM-DD` `date` | |
 
 A single injected problem yields exactly that one violation.
@@ -186,6 +208,15 @@ upstream tree and a temporary root.
 | T47 | `UnusableInputTests.test_unreadable_file_is_an_error` | unreadable file is an error (exit 2, 2.1) | S4 |
 | T48 | `UnusableInputTests.test_empty_registry_is_an_error` | empty registry is an error (exit 2, 2.1) | S4 |
 | T49 | `UnusableInputTests.test_registry_of_another_sha_is_an_error` | registry of another sha is an error (exit 2, 2.1) | S4 |
+| T50 | `ValueTests.test_empty_or_wrongly_typed_value_is_named` | `bad-value` with the field | FND-015 |
+| T51 | `ValueTests.test_filled_optional_values_pass` | exit 0 | FND-015 |
+| T52 | `BindingRuleTests.test_exclusion_of_a_name_the_core_cli_or_python_has_is_a_violation` | `stale-exclusion` for `top_size`, `weights`, `models`, `export_parameters`, `ostr_type`, an algorithm, a format alias, metric parameters | S6 |
+| T53 | `BindingRuleTests.test_new_r_function_argument_without_documentation_is_named` | `missing-exclusion` | FND-007 |
+| T54 | `SourceRuleTests.test_new_upstream_constructs_are_missing` | `missing-entry` for each new construct | S6, FND-005, 006, 013, 014 |
+| T55 | `SourceRuleTests.test_new_synonym_resolved_in_code_is_a_missing_alias` | `missing-alias` | FND-009 |
+
+The lists of 2.3 and 2.4 added on 2026-12-03 are also covered by the extended synthetic tree in T1,
+T5, T15, T18, T19, T24, T34 and T43; FND-008 by the R argument `f` in T34.
 
 ## 5. Invariants
 
@@ -205,6 +236,10 @@ upstream tree and a temporary root.
 
 On top of commit `5cf03d4`, with neither script present: `python3 -m unittest discover -s tests/Gates -p test_check_upstream_features.py` runs 49 tests, all 49 fail in `setUp` (`can't open file .../registry/inventory_upstream_features.py`).
 
+### 7.1 Red run of the extension
+
+Test session of 2026-12-03, against the unchanged scripts of `de6406c`: the module runs 55 tests and fails (136 failures and 12 errors, subtests counted). The extended synthetic tree is the common starting point, so the older cases fail too: the current generator and check do not satisfy the new lists of it. The errors are look-ups of entries the generator does not create yet.
+
 ## 8. Assumptions and open questions
 
 - Not covered by self-tests, verified in the implementation session against the real sources: the
@@ -215,4 +250,9 @@ On top of commit `5cf03d4`, with neither script present: `python3 -m unittest di
   construct, record a finding; a test session extends the rule and the tests.
 - JVM binding code has only data arguments; they are enumerated and excluded with reasons rather
   than skipped (owner decision: no binding parameter is dropped silently).
+- Not self-tested: that the real registry and `feature-exclusions.json` satisfy the extended rules;
+  the implementation session regenerates the registry, removes the exclusions that became violations
+  and adds the new ones as `proposed`.
+- `format:file` takes the upstream documentation as the enumeration of the file formats that have no
+  loader registrar.
 - The `AREA`/`NAME` derivation of `id` is left to the implementation.
