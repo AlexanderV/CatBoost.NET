@@ -1,0 +1,732 @@
+{
+  "schema_version": 1,
+  "source_sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+  "entries": [
+    {
+      "name": "catFeature",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Java prediction argument: categorical features as strings (data, not an option).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "catFeatureHashes",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Java argument: precomputed categorical feature hashes (data, not an option).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "equalFunction",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/IteratorUtils.java"
+      },
+      "reason": "Argument of the Java iterator comparison helper; JVM infrastructure.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "evaluatorType",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Java argument of setEvaluatorType; the C and C++ API select the evaluator through EnableGPUEvaluation (operation entries).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "hashes",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Java argument: precomputed categorical feature hashes (data, not an option).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "in",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Java argument of loadModel: the input stream of the serialized model.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "lhs",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/IteratorUtils.java"
+      },
+      "reason": "Argument of the Java iterator comparison helper; JVM infrastructure.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "libName",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/NativeLib.java"
+      },
+      "reason": "Argument of the Java native library loader; the port has no native library (INV-1).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "message",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/CatBoostError.java"
+      },
+      "reason": "Argument of the Java exception constructor.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "numericFeatures",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Java prediction argument: float features of the objects (data, not an option).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "objectCount",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
+      },
+      "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "objectIndex",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
+      },
+      "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "predictionDimension",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
+      },
+      "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "predictionIndex",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
+      },
+      "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "predictions",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
+      },
+      "reason": "Java output buffer of predictions.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "rhs",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/IteratorUtils.java"
+      },
+      "reason": "Argument of the Java iterator comparison helper; JVM infrastructure.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "serializedModel",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Java argument of loadModel: the serialized model as a byte array.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "v1",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Argument of the Java comparator that orders model features by index; JVM infrastructure.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "v2",
+      "binding": "jvm",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
+      },
+      "reason": "Argument of the Java comparator that orders model features by index; JVM infrastructure.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "...",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R varargs placeholder of print/head/predict methods; not a named parameter.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "cat_features_indices",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R data argument of catboost.from_matrix: indices of the categorical columns of the matrix; the column roles belong to Pool.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "cd_path",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument of catboost.save_pool: path of the written column description file.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "classProbs",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "dest_dir",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/install.R"
+      },
+      "reason": "Argument of the R package installer that downloads the native library; the port has no native library (INV-1).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "double",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "Not a parameter: a column type named in the R description of the input data frame.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "factor.",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "Not a parameter: a column type named in the R description of the input data frame.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "file_format",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R name of the model format argument of load and save; the core formats are registered as format:model entries.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "float_and_cat_features_data",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R data argument of catboost.from_matrix: the matrix of numeric and categorical features (data, not an option).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "graph_path",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument of catboost.from_file: path of the graph file (format:file:input-data_graph-description), a pool loading operand.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "handle",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "Internal R helpers: pointer to the native model object (R infrastructure).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "last",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "learn_pool",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument that passes a pool object to catboost.train or catboost.cv; core operations take the pool as an operand.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "len",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "lev",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "modelFit",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "n",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "Argument of the R head and tail methods of a pool: number of returned objects.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "newdata",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument of catboost.predict methods: the pool to predict on.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "num_vector_delimiter",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument of catboost.from_file: delimiter inside a numeric vector column; to be reconsidered with the data formats.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "pairs_path",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument of catboost.from_file: path of the pairs file (format:file:input-data_pairs-description), a pool loading operand.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "param",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "pool_path",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument of catboost.save_pool: path of the written dataset file.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "preProc",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "search",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "submodels",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "synonyms",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "Argument of an internal R helper that resolves parameter synonyms; not an option.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "test_pool",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R argument that passes a pool object to catboost.train or catboost.cv; core operations take the pool as an operand.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "text_features_data",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R data argument of catboost.from_matrix: the matrix of text features (data, not an option).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "text_features_indices",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "R data argument of catboost.from_matrix: indices of the text columns; the column roles belong to Pool.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "wts",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.caret.R"
+      },
+      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "classWeightsList",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark list form of class_weights; the core parameter is class_weights.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "classWeightsMap",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark map form of class_weights keyed by class name; the core parameter is class_weights.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "connectTimeout",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "featureWeightsList",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark list form of feature_weights; the core parameter is feature_weights.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "featureWeightsMap",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark map form of feature_weights keyed by feature name; the core parameter is feature_weights.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "firstFeatureUsePenaltiesList",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark list form of first_feature_use_penalties.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "firstFeatureUsePenaltiesMap",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark map form of first_feature_use_penalties keyed by feature name.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "ignoredFeaturesIndices",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/Common.scala"
+      },
+      "reason": "Spark split of ignored_features by feature index.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "ignoredFeaturesNames",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/Common.scala"
+      },
+      "reason": "Spark split of ignored_features by feature name.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "perFloatFeatureQuantizaton",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/QuantizationParams.scala"
+      },
+      "reason": "Spark spelling (with the upstream typo) of per_float_feature_quantization.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "perObjectFeaturePenaltiesList",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark list form of per_object_feature_penalties (see the dump risk of that parameter, LIM-001).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "perObjectFeaturePenaltiesMap",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Spark map form of per_object_feature_penalties keyed by feature name (see LIM-001).",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "sparkPartitionCount",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "trainingDriverListeningPort",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "workerInitializationTimeout",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "workerListeningPort",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "workerMaxFailures",
+      "binding": "spark",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
+      },
+      "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
+      "status": "proposed",
+      "approval": null
+    }
+  ]
+}

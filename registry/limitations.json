@@ -1,4 +1,15 @@
 {
   "schema_version": 1,
-  "entries": []
+  "entries": [
+    {
+      "id": "LIM-001",
+      "unit": "GATE-FEATREG-001",
+      "title": "The iteration dump does not carry UsedFeaturesPerObject",
+      "description": "Unverified risk: the iteration dump and the step mode of the reference do not carry UsedFeaturesPerObject, so training with per_object_feature_penalties may not repeat from a dumped state. Check it, and extend the dump if needed, before porting these penalties. The registry entry parameter:training:per_object_feature_penalties refers to this limitation.",
+      "source": null,
+      "upstream_test_id": null,
+      "date": "2026-12-02",
+      "scope": "Step-mode conformance of training with per_object_feature_penalties."
+    }
+  ]
 }

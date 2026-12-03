@@ -52,6 +52,16 @@ python3 tests/Gates/check_upstream_tests.py [--root <каталог>] [--source 
 - Код 1: відсутній запис або обов'язкове поле (повідомлення містить upstream test ID чи назву поля), непогоджений `unfit`. Код 2: немає джерел чи реєстру.
 - Формат реєстру та генератор: `registry/README.md`. Самотести: `test_check_upstream_tests.py`.
 
+## `check_upstream_features.py`
+
+```
+python3 tests/Gates/check_upstream_features.py [--root <каталог>] [--source <каталог>]
+```
+
+- Незалежно перераховує можливості, параметри, формати, алгоритми, платформи та операції upstream (без `--source` бере `catboost/` з образу `catboost-reference:v1.2.10`) і звіряє з `registry/upstream-features.json`, `registry/feature-exclusions.json` та `registry/upstream-tests.json`.
+- Код 1: пропущений чи зайвий запис, поле, alias, виключення, невідомий ID тесту, непогоджене `approved`. Код 2: немає джерел чи реєстру, порожній перелік.
+- Формат, переліки звірки та генератор: `registry/README.md`. Самотести: `test_check_upstream_features.py`. У CI гейт ще не запускається (story 9).
+
 ## `check_licenses.py`
 
 ```
