@@ -58,6 +58,10 @@ AREAS = {
     "parameter:python": ("API", "PYPARAM"),
     "format:model": ("MODEL", "FORMAT"),
     "format:column": ("DATA", "COLUMN"),
+    "format:dataset": ("DATA", "DATASET"),
+    "format:pairs": ("DATA", "PAIRS"),
+    "format:baseline": ("DATA", "BASELINE"),
+    "format:file": ("DATA", "FILE"),
     "platform:cmake": ("CORE", "PLATFORM"),
     "operation:c-api-model": ("INFERENCE", "CAPI"),
     "operation:c-api-train": ("TRAINING", "CAPI"),
@@ -129,6 +133,10 @@ class Items:
                                            "path": path, "aliases": []})
         item["aliases"].extend(a for a in aliases if a != name and a not in item["aliases"])
 
+    def merge(self, other: "Items"):
+        for item in other.found.values():
+            self.add(item["kind"], item["scope"], item["name"], item["path"], item["aliases"])
+
 
 def scan_to(code: str, start: int, stop: str) -> int:
     """Index of the first char of `stop` at bracket depth 0 from start, skipping literals."""
@@ -164,21 +172,32 @@ def functions_of(body: list) -> list:
     return [n for n in body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
 
 
-def python_features(source: Source, items: Items) -> None:
+def public_modules(source: Source) -> list:
+    """[(dotted module name, path)] of the .py files without private path components."""
+    modules = []
     for relative in source.files(PYTHON_ROOT + "catboost", "**/*.py"):
         parts = relative[len(PYTHON_ROOT):-3].split("/")
-        if any(p.startswith("_") and p != "__init__" for p in parts):
-            continue
-        module = ".".join(parts)
+        if not any(p.startswith("_") and p != "__init__" for p in parts):
+            modules.append((".".join(parts), relative))
+    return modules
+
+
+def python_features(source: Source, items: Items) -> list:
+    """Adds the features defined in .py files; returns the functions whose arguments are
+    parameters, as [(argument names, path)]."""
+    signatures = []
+    for module, relative in public_modules(source):
         tree = parse_python(source, relative)
         classes = {n.name: n for n in tree.body if isinstance(n, ast.ClassDef)}
 
-        def add(name):
+        def add(name, function=None):
             items.add("feature", "python", f"{module}.{name}", relative)
+            if function:
+                signatures.append((argument_names(function), relative))
 
         for function in functions_of(tree.body):
             if not function.name.startswith("_"):
-                add(function.name)
+                add(function.name, function)
         public = [c for c in classes.values() if not c.name.startswith("_")]
         owners = {c.name for c in public}
         queue = list(public)
@@ -195,7 +214,114 @@ def python_features(source: Source, items: Items) -> None:
                 add(node.name)
             for method in functions_of(node.body):
                 if not method.name.startswith("_"):
-                    add(f"{node.name}.{method.name}")
+                    add(f"{node.name}.{method.name}", method)
+                elif method.name == "__init__" and not node.name.startswith("_"):
+                    signatures.append((argument_names(method), relative))
+    return signatures
+
+
+def argument_names(function) -> list:
+    arguments = function.args
+    return [a.arg for a in (*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs)
+            if a.arg not in ("self", "cls")]
+
+
+def module_statements(body: list):
+    """Statements of a module, including those inside its if and try blocks."""
+    for node in body:
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        for field in ("body", "orelse", "finalbody"):
+            yield from module_statements(getattr(node, field, []))
+        for handler in getattr(node, "handlers", []):
+            yield from module_statements(handler.body)
+
+
+def exported_names(tree) -> list:
+    names = []
+    for node in module_statements(tree.body):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names += [a.asname or a.name.partition(".")[0] for a in node.names]
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names += [t.id for t in targets if isinstance(t, ast.Name)]
+            if any(isinstance(t, ast.Name) and t.id == "__all__" for t in targets):
+                names += literal_strings(node.value)
+        elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            call = node.value
+            if isinstance(call.func, ast.Attribute) and call.func.attr == "extend" \
+                    and isinstance(call.func.value, ast.Name) and call.func.value.id == "__all__" \
+                    and call.args:
+                names += literal_strings(call.args[0])
+    return [n for n in names if not n.startswith("_") and n != "*"]
+
+
+def python_comments_blanked(text: str) -> str:
+    return re.sub(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|#[^\n]*""",
+                  lambda m: m.group(1) or "", text)
+
+
+def parameter_list(text: str, opening: int) -> list:
+    """Top-level comma separated parts of the bracket group that starts at text[opening]."""
+    position, parts = opening + 1, []
+    while position < len(text):
+        end = scan_to(text, position, ",")
+        parts.append(text[position:end].strip())
+        if text[end:end + 1] != ",":
+            break
+        position = end + 1
+    return [p for p in parts if p]
+
+
+def pyx_methods(code: str, name: str):
+    """[(method, argument names)] of a class of a .pyx file, or None when there is no such class."""
+    declared = re.search(rf"(?m)^(?:cdef[ \t]+)?class[ \t]+{name}\b[^\n]*$", code)
+    if not declared:
+        return None
+    body = code[declared.end():]
+    following = re.search(r"(?m)^(?:class|cdef|cpdef|ctypedef|def|include|from|import|cimport|if|IF"
+                          r"|@|\w+[ \t]*=)", body)
+    if following:
+        body = body[:following.start()]
+    methods = []
+    for match in re.finditer(r"(?m)^    def[ \t]+(\w+)[ \t]*\(", body):
+        arguments = []
+        for part in parameter_list(body, match.end() - 1):
+            words_before = re.findall(r"\w+", re.split(r"[=:]", part)[0])
+            if not part.startswith("*") and words_before:
+                arguments.append(words_before[-1])
+        methods.append((match.group(1), [a for a in arguments if a not in ("self", "cls")]))
+    return methods
+
+
+def python_exports(source: Source, items: Items) -> list:
+    """Public names without a .py definition; returns signatures of the compiled classes."""
+    init = PYTHON_ROOT + "catboost/__init__.py"
+    pyx = PYTHON_ROOT + "catboost/_catboost.pyx"
+    modules = public_modules(source)
+    trees = {relative: parse_python(source, relative) for _, relative in modules}
+    defined = {n.name for tree in trees.values() for n in tree.body
+               if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))}
+    compiled = python_comments_blanked(source.text(pyx))
+    signatures = []
+    for name in exported_names(trees[init]) if init in trees else ():
+        if name in defined:
+            continue
+        items.add("feature", "python", f"catboost.{name}", init)
+        for method, arguments in pyx_methods(compiled, name) or ():
+            if not method.startswith("_"):
+                items.add("feature", "python", f"catboost.{name}.{method}", pyx)
+            if not method.startswith("_") or method == "__init__":
+                signatures.append((arguments, pyx))
+    for module, relative in modules:
+        for node in trees[relative].body:
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Attribute) \
+                    and isinstance(node.value.value, ast.Name) and node.value.value.id == "_catboost":
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and not target.id.startswith("_"):
+                        items.add("feature", "python", f"{module}.{target.id}", relative)
+    return signatures
 
 
 def literal_strings(node) -> list:
@@ -212,17 +338,8 @@ def params_key(node):
     return None
 
 
-def python_parameters(source: Source, items: Items) -> None:
-    if not source.text(CORE):
-        return
-    tree = parse_python(source, CORE)
-    estimators = ("CatBoost", "CatBoostClassifier", "CatBoostRegressor", "CatBoostRanker")
-    signatures = [f for f in functions_of(tree.body) if f.name in ("train", "cv")]
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef) and node.name in estimators:
-            signatures.extend(f for f in functions_of(node.body) if f.name == "__init__")
-    names = [a.arg for f in signatures
-             for a in (*f.args.posonlyargs, *f.args.args, *f.args.kwonlyargs) if a.arg != "self"]
+def group_synonyms(tree) -> dict:
+    """{canonical: [aliases]} of the synonym groups and params[...] assignments of core.py."""
     synonyms = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
@@ -234,10 +351,54 @@ def python_parameters(source: Source, items: Items) -> None:
             canonical, alias = params_key(node.targets[0]), params_key(node.value)
             if canonical and alias and canonical != alias:
                 synonyms.setdefault(canonical, []).append(alias)
+    return synonyms
+
+
+def argument_synonyms(source: Source) -> list:
+    """[(canonical, alias, path)] of `C = A` and `C = not A` between arguments of a function."""
+    found = []
+    for _, relative in public_modules(source):
+        for function in ast.walk(parse_python(source, relative)):
+            if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            arguments = set(argument_names(function))
+            for node in ast.walk(function):
+                if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+                    continue
+                target, value = node.targets[0], node.value
+                if isinstance(value, ast.UnaryOp) and isinstance(value.op, ast.Not):
+                    value = value.operand
+                if isinstance(target, ast.Name) and isinstance(value, ast.Name) \
+                        and target.id != value.id and {target.id, value.id} <= arguments:
+                    found.append((target.id, value.id, relative))
+    return found
+
+
+def python_parameters(source: Source, core: Items, methods: Items, signatures: list) -> None:
+    tree = parse_python(source, CORE)
+    estimators = ("CatBoost", "CatBoostClassifier", "CatBoostRegressor", "CatBoostRanker")
+    functions = [f for f in functions_of(tree.body) if f.name in ("train", "cv")]
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name in estimators:
+            functions.extend(f for f in functions_of(node.body) if f.name == "__init__")
+    groups = group_synonyms(tree)
+    resolved = argument_synonyms(source)
+    synonyms = {name: list(aliases) for name, aliases in groups.items()}
+    for canonical, alias, _ in resolved:
+        synonyms.setdefault(canonical, []).append(alias)
     aliases = {a for group in synonyms.values() for a in group}
-    for name in (*names, *synonyms):
+
+    def add(items, name, path):
         if name not in aliases:
-            items.add("parameter", "python", name, CORE, synonyms.get(name, ()))
+            items.add("parameter", "python", name, path, dict.fromkeys(synonyms.get(name, ())))
+
+    for name in (*(a for f in functions for a in argument_names(f)), *groups):
+        add(core, name, CORE)
+    for arguments, path in signatures:
+        for name in arguments:
+            add(methods, name, path)
+    for canonical, _, path in resolved:
+        add(methods, canonical, path)
 
 
 # ---- C++ and other files -----------------------------------------------------------------------
@@ -400,22 +561,142 @@ def operations(source: Source, items: Items) -> None:
             items.add("operation", "cli", prefix + match.group(1), relative)
 
 
-def collect(source: Source) -> dict:
-    items = Items()
-    python_features(source, items)
-    for page in source.files("catboost/docs/en/concepts", "*.md"):
-        items.add("feature", "docs", page.rsplit("/", 1)[-1][:-3], page)
-    training_parameters(source, items)
-    cli_parameters(source, items)
-    metric_parameters(source, items)
-    python_parameters(source, items)
-    formats_and_algorithms(source, items)
-    platforms(source, items)
-    operations(source, items)
+def library_files(source: Source, *patterns: str) -> list:
+    return [relative for directory in ("catboost/libs", "catboost/private/libs")
+            for pattern in patterns for relative in source.files(directory, f"**/{pattern}")]
 
-    present = {f"{i['kind']}:{i['scope']}" for i in items.found.values()}
-    present |= {i["kind"] for i in items.found.values()}
-    empty = [name for name in (*AREAS, "parameter:metric", "algorithm") if name not in present]
+
+def loss_parameters(source: Source, items: Items) -> None:
+    call = r"\b(?:GetLossParamsMap|GetParamsMap)\(\)"
+    for relative in library_files(source, "*.cpp", "*.h"):
+        if "/ut/" in relative:
+            continue
+        code = source.code(relative)
+        names = []
+        for match in re.finditer(r"\bGetParamOrDefault\s*\(", code):
+            comma = scan_to(code, match.end(), ",")
+            second = re.match(r",\s*\"([^\"]*)\"", code[comma:])
+            if second:
+                names.append(second.group(1))
+        variables = {"lossParams", "metricParams"}
+        variables.update(re.findall(rf"\b(\w+)\s*=\s*[^;=]*?{call}\s*;", code))
+        variables.update(re.findall(rf"\b(\w+)\(\s*[\w.>-]*?{call}\s*\)", code))
+        owner = rf"(?:{call}|(?<![\w.>])(?:{'|'.join(sorted(variables))}))"
+        names += re.findall(rf"{owner}\s*\.\s*(?:find|contains|at)\s*\(\s*\"([^\"]*)\"", code)
+        for name in names:
+            items.add("parameter", "metric", f"loss.{name}", relative)
+
+
+def function_body(code: str, header: str):
+    """Body of the first function definition whose header matches, else None."""
+    match = re.search(header + r"\s*\([^()]*\)\s*\{", code)
+    return code[match.end():scan_to(code, match.end(), "}")] if match else None
+
+
+def switch_returns(body: str) -> list:
+    """[([case names], has default, returned expression)] of the switch of a function."""
+    groups, cases, default = [], [], False
+    for match in re.finditer(r"\bcase\s+ELossFunction::(\w+)|\b(default)\s*:|\breturn\s+([^;]*);", body):
+        if match.group(1):
+            cases.append(match.group(1))
+        elif match.group(2):
+            default = True
+        else:
+            groups.append((cases, default, match.group(3).strip()))
+            cases, default = [], False
+    return groups
+
+
+def metric_classes(source: Source, items: Items) -> None:
+    code = "\n".join(source.code(f) for f in source.files("catboost/libs/metrics", "*.cpp"))
+    dispatch = function_body(code, r"\bTVector<TParamSet>\s+ValidParamSets")
+    if dispatch is None:
+        return
+    skipped = set()
+    skip = function_body(code, r"\bbool\s+IsSkipInMetricsParamsExport")
+    for cases, _, returned in switch_returns(skip or ""):
+        if returned == "true":
+            skipped.update(cases)
+    returns, pending = {}, [dispatch]
+    while pending:
+        for cases, default, returned in switch_returns(pending.pop(0)):
+            for case in cases:
+                returns.setdefault(case, returned)
+            delegate = re.fullmatch(r"(\w+)\(\s*\w+\s*\)", returned)
+            if default and delegate:
+                body = function_body(code, rf"\bTVector<TParamSet>\s+{delegate.group(1)}")
+                pending.extend([body] if body is not None else [])
+    enums = OPTIONS + "enums.h"
+    losses = [m for name, members in enumerators(source.code(enums)) if name == "ELossFunction"
+              for m in members]
+    for loss in losses:
+        if loss in skipped:
+            continue
+        returned = returns.get(loss, "")
+        if returned == "{}":
+            continue
+        owner = re.fullmatch(r"(\w+)::ValidParamSets\(\)", returned)
+        body = owner and function_body(code, rf"\b{owner.group(1)}::ValidParamSets")
+        if body is None:
+            raise CannotGenerate(f"source: no parameter sets found for the metric {loss}")
+        for match in re.finditer(r"\bTParamSet\s*\{", body):
+            literals = re.findall(r"\"([^\"]*)\"", body[match.end():scan_to(body, match.end(), "}")])
+            if literals:
+                items.add("feature", "python", f"catboost.metrics.{loss}{literals[-1]}",
+                          "catboost/libs/metrics/metric.cpp")
+
+
+def data_formats(source: Source, scope: str, factory: str, items: Items) -> None:
+    for relative in library_files(source, "*.cpp"):
+        for name in re.findall(rf"\b{factory}::TRegistrator<[^;()\"]*>\s*\w+\s*\(\s*\"([^\"]+)\"",
+                               source.code(relative)):
+            items.add("format", scope, name, relative)
+
+
+def documented_formats(source: Source, items: Items) -> None:
+    for kind in ("input", "output"):
+        for page in source.files("catboost/docs/en/concepts", f"{kind}-data_*.md"):
+            items.add("format", "file", page.rsplit("/", 1)[-1][:-3], page)
+
+
+def collect(source: Source) -> dict:
+    """Every list is gathered on its own, so that an empty one is noticed."""
+    lists = {}
+
+    def of(name: str) -> Items:
+        return lists.setdefault(name, Items())
+
+    signatures = python_features(source, of("feature:python"))
+    signatures += python_exports(source, of("feature:export"))
+    metric_classes(source, of("feature:metric-class"))
+    for page in source.files("catboost/docs/en/concepts", "*.md"):
+        of("feature:docs").add("feature", "docs", page.rsplit("/", 1)[-1][:-3], page)
+    training_parameters(source, of("parameter:training"))
+    cli_parameters(source, of("parameter:cli"))
+    metric_parameters(source, of("parameter:metric"))
+    loss_parameters(source, of("parameter:loss"))
+    python_parameters(source, of("parameter:python"), of("parameter:method"), signatures)
+    formats_and_algorithms(source, of("formats and algorithms"))
+    for scope, factory in (("dataset", "TDatasetLoaderFactory"),
+                           ("pairs", "TPairsDataLoaderFactory"),
+                           ("baseline", "TBaselineReaderFactory")):
+        data_formats(source, scope, factory, of(f"format:{scope}"))
+    documented_formats(source, of("format:file"))
+    platforms(source, of("platform:cmake"))
+    operations(source, of("operation"))
+
+    shared = lists.pop("formats and algorithms")
+    modes = lists.pop("operation")
+    items = Items()
+    for part in (*lists.values(), shared, modes):
+        items.merge(part)
+
+    empty = {name for name, part in lists.items() if not part.found}
+    present = {f"{i['kind']}:{i['scope']}" for i in (*shared.found.values(), *modes.found.values())}
+    present |= {i["kind"] for i in shared.found.values()}
+    empty |= {name for name in ("format:model", "format:column", "algorithm", "operation:c-api-model",
+                                "operation:c-api-train", "operation:cpp-api", "operation:cli")
+              if name not in present}
     if empty:
         raise CannotGenerate(f"source has no items for: {', '.join(sorted(empty))}")
     return items.found

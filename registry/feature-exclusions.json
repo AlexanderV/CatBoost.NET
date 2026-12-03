@@ -135,17 +135,6 @@
       "approval": null
     },
     {
-      "name": "prediction",
-      "binding": "jvm",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
-      },
-      "reason": "Java output buffer of predictions.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
       "name": "predictionDimension",
       "binding": "jvm",
       "source": {
@@ -234,145 +223,13 @@
       "approval": null
     },
     {
-      "name": "Cosine",
+      "name": "cat_features_indices",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "Not a parameter: a value of score_function listed in the R documentation (algorithm:EScoreFunction:Cosine).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "Depthwise",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of grow_policy listed in the R documentation (algorithm:EGrowPolicy:Depthwise).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "Gradient",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of leaf_estimation_method listed in the R documentation (algorithm:ELeavesEstimation:Gradient).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "IncToDec",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of od_type listed in the R documentation (algorithm:EOverfittingDetectorType:IncToDec).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "Iter",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of od_type listed in the R documentation (algorithm:EOverfittingDetectorType:Iter).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "L2",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of score_function listed in the R documentation (algorithm:EScoreFunction:L2).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "Lossguide",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of grow_policy listed in the R documentation (algorithm:EGrowPolicy:Lossguide).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "Newton",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of leaf_estimation_method listed in the R documentation (algorithm:ELeavesEstimation:Newton).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "NewtonCosine",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of score_function listed in the R documentation (algorithm:EScoreFunction:NewtonCosine).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "NewtonL2",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of score_function listed in the R documentation (algorithm:EScoreFunction:NewtonL2).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "SymmetricTree",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Not a parameter: a value of grow_policy listed in the R documentation (algorithm:EGrowPolicy:SymmetricTree).",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "baseline",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "border",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "Entry of the R training parameter list: target border of the binary classification target; the core spells it target_border or the loss parameter border (parameter:metric:*.border).",
+      "reason": "R data argument of catboost.from_matrix: indices of the categorical columns of the matrix; the column roles belong to Pool.",
       "status": "proposed",
       "approval": null
     },
@@ -399,13 +256,13 @@
       "approval": null
     },
     {
-      "name": "data",
+      "name": "dest_dir",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
+        "path": "catboost/R-package/R/install.R"
       },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
+      "reason": "Argument of the R package installer that downloads the native library; the port has no native library (INV-1).",
       "status": "proposed",
       "approval": null
     },
@@ -421,17 +278,6 @@
       "approval": null
     },
     {
-      "name": "export_parameters",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R name of the CoreML or PMML export options of catboost.save_model; to be reconsidered with the export formats.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
       "name": "factor.",
       "binding": "r",
       "source": {
@@ -439,17 +285,6 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "Not a parameter: a column type named in the R description of the input data frame.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "feature_names",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
       "status": "proposed",
       "approval": null
     },
@@ -465,46 +300,35 @@
       "approval": null
     },
     {
-      "name": "graph",
+      "name": "float_and_cat_features_data",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
+      "reason": "R data argument of catboost.from_matrix: the matrix of numeric and categorical features (data, not an option).",
       "status": "proposed",
       "approval": null
     },
     {
-      "name": "group_id",
+      "name": "graph_path",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
+      "reason": "R argument of catboost.from_file: path of the graph file (format:file:input-data_graph-description), a pool loading operand.",
       "status": "proposed",
       "approval": null
     },
     {
-      "name": "group_weight",
+      "name": "handle",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "label",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
+      "reason": "Internal R helpers: pointer to the native model object (R infrastructure).",
       "status": "proposed",
       "approval": null
     },
@@ -564,13 +388,13 @@
       "approval": null
     },
     {
-      "name": "models",
+      "name": "n",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "R argument of catboost.sum_models: list of model objects; the CLI passes model paths instead.",
+      "reason": "Argument of the R head and tail methods of a pool: number of returned objects.",
       "status": "proposed",
       "approval": null
     },
@@ -586,46 +410,24 @@
       "approval": null
     },
     {
-      "name": "object",
+      "name": "num_vector_delimiter",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "R argument of S3 methods (print, summary, predict): the model object itself.",
+      "reason": "R argument of catboost.from_file: delimiter inside a numeric vector column; to be reconsidered with the data formats.",
       "status": "proposed",
       "approval": null
     },
     {
-      "name": "ostr_type",
+      "name": "pairs_path",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "Deprecated R-only alias of the type argument of catboost.get_object_importance.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "pairs",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "pairs_weight",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
+      "reason": "R argument of catboost.from_file: path of the pairs file (format:file:input-data_pairs-description), a pool loading operand.",
       "status": "proposed",
       "approval": null
     },
@@ -674,17 +476,6 @@
       "approval": null
     },
     {
-      "name": "subgroup_id",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
       "name": "submodels",
       "binding": "r",
       "source": {
@@ -692,6 +483,17 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
+      "status": "proposed",
+      "approval": null
+    },
+    {
+      "name": "synonyms",
+      "binding": "r",
+      "source": {
+        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
+        "path": "catboost/R-package/R/catboost.R"
+      },
+      "reason": "Argument of an internal R helper that resolves parameter synonyms; not an option.",
       "status": "proposed",
       "approval": null
     },
@@ -707,62 +509,29 @@
       "approval": null
     },
     {
-      "name": "top_size",
+      "name": "text_features_data",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "R name of the number of returned objects in catboost.get_object_importance; the CLI mode ostr has no option of this name.",
+      "reason": "R data argument of catboost.from_matrix: the matrix of text features (data, not an option).",
       "status": "proposed",
       "approval": null
     },
     {
-      "name": "train_pool",
+      "name": "text_features_indices",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
         "path": "catboost/R-package/R/catboost.R"
       },
-      "reason": "R argument of catboost.get_object_importance: the training pool operand.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "weight",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R data argument (feature or label data of a pool); the .NET API takes data through Pool, not through a named option.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "weights",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.R"
-      },
-      "reason": "R argument of catboost.sum_models and caret callbacks: weights of the summed models or of the observations.",
+      "reason": "R data argument of catboost.from_matrix: indices of the text columns; the column roles belong to Pool.",
       "status": "proposed",
       "approval": null
     },
     {
       "name": "wts",
-      "binding": "r",
-      "source": {
-        "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",
-        "path": "catboost/R-package/R/catboost.caret.R"
-      },
-      "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
-    },
-    {
-      "name": "y",
       "binding": "r",
       "source": {
         "sha": "b1bd2a6d77219e82a1acfcedfccb8e6f6c1ee084",

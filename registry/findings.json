@@ -56,8 +56,8 @@
       },
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "Loss parameters read through GetParamOrDefault and the loss parameter maps are registered as parameter:metric:loss.<p>."
     },
     {
       "id": "FND-006",
@@ -70,8 +70,8 @@
       },
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "Exported names without a .py definition, compiled-module bindings and the catboost.metrics classes are registered."
     },
     {
       "id": "FND-007",
@@ -84,8 +84,8 @@
       },
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "Arguments of top-level R functions are enumerated; the uncovered ones have proposed exclusions."
     },
     {
       "id": "FND-008",
@@ -98,8 +98,8 @@
       },
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "Short CLI flags cover nothing. n has an exclusion; x needs none because the Python package has the argument X."
     },
     {
       "id": "FND-009",
@@ -112,8 +112,8 @@
       },
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "Assignments between arguments (C = A, C = not A) are recorded as aliases."
     },
     {
       "id": "FND-010",
@@ -168,8 +168,8 @@
       },
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "Dataset, pairs and baseline loader schemes and the documented data files are format entries."
     },
     {
       "id": "FND-014",
@@ -182,8 +182,8 @@
       },
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "Arguments of all public Python functions and methods are parameter entries."
     },
     {
       "id": "FND-015",
@@ -193,8 +193,8 @@
       "source": null,
       "upstream_test_id": null,
       "date": "2026-12-02",
-      "status": "open",
-      "resolution": null
+      "status": "resolved",
+      "resolution": "The completeness check reports empty or wrongly typed values as bad-value."
     }
   ]
 }

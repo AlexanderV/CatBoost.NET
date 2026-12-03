@@ -123,6 +123,12 @@ python3 tests/Gates/check_upstream_features.py [--root <каталог>] [--sour
 | `parameter:cli` | `AddLongOption`, `AddCharOption` з `AddLongName` у `.cpp` під `catboost/app/` та `catboost/private/libs/` (не `ut`); aliases: інші `AddLongName` і `-c` |
 | `parameter:metric` | `catboost/libs/metrics/*.cpp`: `ValidParams->insert`, `TParamInfo{`, `validParams.insert`; назва `<клас чи ELossFunction>.<параметр>` або `common.<параметр>` |
 | `parameter:python` | `core.py`: аргументи `__init__` чотирьох класів `CatBoost*`, `train` і `cv`; перші імена груп `_process_synonyms_group` і канонічні ключі `params['a'] = params['b']`; решта імен є aliases |
+| `parameter:metric` (`loss.<p>`) | `.cpp`, `.h` під `catboost/libs/` та `catboost/private/libs/` (не `ut`): другий аргумент `GetParamOrDefault(`; `find`, `contains`, `at` на `GetLossParamsMap()`, `GetParamsMap()`, `lossParams`, `metricParams` чи змінній, ініціалізованій із них |
+| `feature:python` (поза `.py`) | публічні імена `catboost/__init__.py` без `class`/`def` у `.py` та методи їхніх класів із `_catboost.pyx`; `<ім'я> = _catboost.<x>` у публічних модулях |
+| `feature:python` (`catboost.metrics.*`) | значення `ELossFunction`, не пропущені `IsSkipInMetricsParamsExport`, з суфіксами `TParamSet` із `ValidParamSets` (разом із делегуванням у `default`) |
+| `parameter:python` (методи) | аргументи всіх функцій і методів, що є `feature:python`, `__init__` публічних класів і класів `.pyx`; `C = A` чи `C = not A` між аргументами однієї функції робить `A` alias для `C` |
+| `format:dataset`, `format:pairs`, `format:baseline` | схеми `T*Factory::TRegistrator<...>("x")` завантажувачів даних, пар і baseline |
+| `format:file` | `catboost/docs/en/concepts/input-data_*.md`, `output-data_*.md` |
 | `format:model` | `EModelType` (`catboost/libs/model/enums.h`); aliases з коментарів |
 | `format:column` | `EColumn` (`catboost/libs/column_description/column.h`) |
 | `algorithm:<Enum>` | усі enum у `catboost/private/libs/options/enums.h` |
@@ -131,8 +137,8 @@ python3 tests/Gates/check_upstream_features.py [--root <каталог>] [--sour
 | `operation:cpp-api` | публічні методи `ModelCalcerWrapper` (`wrapped_calcer.h`) |
 | `operation:cli` | `AddMode` у `catboost/app/*.cpp` (`<режим>` або `<режим>.<підрежим>`) |
 
-Відомі пропуски цих правил записані в `findings.json` (`FND-005`…`FND-009`, `FND-013`, `FND-014`): перелік вважати повним лише в межах таблиці. Значення частини полів команда не перевіряє (`FND-015`).
+Перелік вважати повним лише в межах таблиці: пропущену конструкцію upstream записують знахідкою. Значення полів неправильного типу чи порожні команда відхиляє кодом `bad-value`.
 
-**Виключення прив'язок: `feature-exclusions.json`.** Параметри, що є лише в R (`@param` та `\item <ім'я>` у `catboost/R-package/R/*.R`), Spark (`final val ...Param` у `params/*.scala`) чи JVM (аргументи `public` методів у `src/main/java`). Ім'я покрите ядром, якщо збігається з назвою чи alias запису `parameter` без урахування регістру та `_`, `-`, `.`; кожне непокрите має запис `{"name", "binding", "source", "reason", "status", "approval"}`. `status` `proposed` чи `approved`; `approved` ставить власник продукту разом з `approval` `{"by", "date"}`. Записи ведуться вручну.
+**Виключення прив'язок: `feature-exclusions.json`.** Параметри, що є лише в R (`@param`, `\item <ім'я>` та аргументи функцій верхнього рівня у `catboost/R-package/R/*.R`), Spark (`final val ...Param` у `params/*.scala`) чи JVM (аргументи `public` методів у `src/main/java`). Ім'я покрите ядром, CLI чи Python-пакетом, якщо без урахування регістру та `_`, `-`, `.` збігається з назвою чи alias запису `parameter`, `algorithm` або `format`, чи з частиною назви `parameter:metric` після крапки (короткі прапорці CLI не покривають нічого; виключення покритого імені є порушенням); кожне непокрите має запис `{"name", "binding", "source", "reason", "status", "approval"}`. `status` `proposed` чи `approved`; `approved` ставить власник продукту разом з `approval` `{"by", "date"}`. Записи ведуться вручну.
 
 **Повнота.** `check_upstream_features.py` не імпортує генератор і перелічує джерела власним кодом: Python читає через `tokenize` (генератор через `ast`). Незалежність часткова: правила переліку спільні, а кілька регулярних виразів для C++ та інших файлів майже збігаються з генераторовими, тому спільна сліпа пляма пройде непоміченою. Код `0`: `check_upstream_features: ok`; `1`: рядки `violation: <код>: <key> [<деталь>]`; `2`: `error: ...`. Коди порушень: `tests/TestSpecs/GATE-FEATREG-001.md`, розділ 2.5.
