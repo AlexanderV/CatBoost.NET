@@ -3,7 +3,7 @@ title: 'Every upstream feature and parameter is registered'
 type: feature
 ticket: '8'
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: '5cf03d4587f9c0047fb87b9ac5c0f1fc407fe928'
 route: 'full'
 route_source: 'auto'
