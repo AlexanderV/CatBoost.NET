@@ -10,8 +10,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Java prediction argument: categorical features as strings (data, not an option).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "catFeatureHashes",
@@ -21,8 +24,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Java argument: precomputed categorical feature hashes (data, not an option).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "equalFunction",
@@ -32,8 +38,11 @@
         "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/IteratorUtils.java"
       },
       "reason": "Argument of the Java iterator comparison helper; JVM infrastructure.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "evaluatorType",
@@ -43,8 +52,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Java argument of setEvaluatorType; the C and C++ API select the evaluator through EnableGPUEvaluation (operation entries).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "hashes",
@@ -54,8 +66,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Java argument: precomputed categorical feature hashes (data, not an option).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "in",
@@ -65,8 +80,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Java argument of loadModel: the input stream of the serialized model.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "lhs",
@@ -76,8 +94,11 @@
         "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/IteratorUtils.java"
       },
       "reason": "Argument of the Java iterator comparison helper; JVM infrastructure.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "libName",
@@ -87,8 +108,11 @@
         "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/NativeLib.java"
       },
       "reason": "Argument of the Java native library loader; the port has no native library (INV-1).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "message",
@@ -98,8 +122,11 @@
         "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/CatBoostError.java"
       },
       "reason": "Argument of the Java exception constructor.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "numericFeatures",
@@ -109,8 +136,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Java prediction argument: float features of the objects (data, not an option).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "objectCount",
@@ -120,8 +150,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
       },
       "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "objectIndex",
@@ -131,8 +164,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
       },
       "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "predictionDimension",
@@ -142,8 +178,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
       },
       "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "predictionIndex",
@@ -153,8 +192,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
       },
       "reason": "Java argument of CatBoostPredictions: sizes or indices of the result matrix.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "predictions",
@@ -164,8 +206,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostPredictions.java"
       },
       "reason": "Java output buffer of predictions.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "rhs",
@@ -175,8 +220,11 @@
         "path": "catboost/jvm-packages/common/src/main/java/ai/catboost/common/IteratorUtils.java"
       },
       "reason": "Argument of the Java iterator comparison helper; JVM infrastructure.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "serializedModel",
@@ -186,8 +234,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Java argument of loadModel: the serialized model as a byte array.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "v1",
@@ -197,8 +248,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Argument of the Java comparator that orders model features by index; JVM infrastructure.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "v2",
@@ -208,8 +262,11 @@
         "path": "catboost/jvm-packages/catboost4j-prediction/src/main/java/ai/catboost/CatBoostModel.java"
       },
       "reason": "Argument of the Java comparator that orders model features by index; JVM infrastructure.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "...",
@@ -219,8 +276,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R varargs placeholder of print/head/predict methods; not a named parameter.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "cat_features_indices",
@@ -230,8 +290,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R data argument of catboost.from_matrix: indices of the categorical columns of the matrix; the column roles belong to Pool.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "cd_path",
@@ -241,8 +304,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R argument of catboost.save_pool: path of the written column description file.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "classProbs",
@@ -252,8 +318,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "dest_dir",
@@ -263,8 +332,11 @@
         "path": "catboost/R-package/R/install.R"
       },
       "reason": "Argument of the R package installer that downloads the native library; the port has no native library (INV-1).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "double",
@@ -274,8 +346,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "Not a parameter: a column type named in the R description of the input data frame.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "factor.",
@@ -285,8 +360,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "Not a parameter: a column type named in the R description of the input data frame.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "file_format",
@@ -296,8 +374,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R name of the model format argument of load and save; the core formats are registered as format:model entries.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "float_and_cat_features_data",
@@ -307,8 +388,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R data argument of catboost.from_matrix: the matrix of numeric and categorical features (data, not an option).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "graph_path",
@@ -318,8 +402,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R argument of catboost.from_file: path of the graph file (format:file:input-data_graph-description), a pool loading operand.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "handle",
@@ -329,8 +416,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "Internal R helpers: pointer to the native model object (R infrastructure).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "last",
@@ -340,8 +430,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "learn_pool",
@@ -351,8 +444,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R argument that passes a pool object to catboost.train or catboost.cv; core operations take the pool as an operand.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "len",
@@ -362,8 +458,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "lev",
@@ -373,8 +472,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "modelFit",
@@ -384,8 +486,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "n",
@@ -395,8 +500,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "Argument of the R head and tail methods of a pool: number of returned objects.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "newdata",
@@ -406,8 +514,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R argument of catboost.predict methods: the pool to predict on.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "num_vector_delimiter",
@@ -428,8 +539,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R argument of catboost.from_file: path of the pairs file (format:file:input-data_pairs-description), a pool loading operand.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "param",
@@ -439,8 +553,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "pool_path",
@@ -450,8 +567,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R argument of catboost.save_pool: path of the written dataset file.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "preProc",
@@ -461,8 +581,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "search",
@@ -472,8 +595,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "submodels",
@@ -483,8 +609,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "synonyms",
@@ -494,8 +623,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "Argument of an internal R helper that resolves parameter synonyms; not an option.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "test_pool",
@@ -505,8 +637,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R argument that passes a pool object to catboost.train or catboost.cv; core operations take the pool as an operand.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "text_features_data",
@@ -516,8 +651,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R data argument of catboost.from_matrix: the matrix of text features (data, not an option).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "text_features_indices",
@@ -527,8 +665,11 @@
         "path": "catboost/R-package/R/catboost.R"
       },
       "reason": "R data argument of catboost.from_matrix: indices of the text columns; the column roles belong to Pool.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "wts",
@@ -538,8 +679,11 @@
         "path": "catboost/R-package/R/catboost.caret.R"
       },
       "reason": "Argument of the callbacks of the R caret adapter; defined by the caret package, not by CatBoost.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "classWeightsList",
@@ -549,8 +693,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark list form of class_weights; the core parameter is class_weights.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "classWeightsMap",
@@ -560,8 +707,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark map form of class_weights keyed by class name; the core parameter is class_weights.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "connectTimeout",
@@ -571,8 +721,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "featureWeightsList",
@@ -582,8 +735,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark list form of feature_weights; the core parameter is feature_weights.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "featureWeightsMap",
@@ -593,8 +749,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark map form of feature_weights keyed by feature name; the core parameter is feature_weights.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "firstFeatureUsePenaltiesList",
@@ -604,8 +763,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark list form of first_feature_use_penalties.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "firstFeatureUsePenaltiesMap",
@@ -615,8 +777,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark map form of first_feature_use_penalties keyed by feature name.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "ignoredFeaturesIndices",
@@ -626,8 +791,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/Common.scala"
       },
       "reason": "Spark split of ignored_features by feature index.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "ignoredFeaturesNames",
@@ -637,8 +805,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/Common.scala"
       },
       "reason": "Spark split of ignored_features by feature name.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "perFloatFeatureQuantizaton",
@@ -648,8 +819,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/QuantizationParams.scala"
       },
       "reason": "Spark spelling (with the upstream typo) of per_float_feature_quantization.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "perObjectFeaturePenaltiesList",
@@ -659,8 +833,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark list form of per_object_feature_penalties (see the dump risk of that parameter, LIM-001).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "perObjectFeaturePenaltiesMap",
@@ -670,8 +847,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Spark map form of per_object_feature_penalties keyed by feature name (see LIM-001).",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "sparkPartitionCount",
@@ -681,8 +861,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "trainingDriverListeningPort",
@@ -692,8 +875,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "workerInitializationTimeout",
@@ -703,8 +889,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "workerListeningPort",
@@ -714,8 +903,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     },
     {
       "name": "workerMaxFailures",
@@ -725,8 +917,11 @@
         "path": "catboost/spark/catboost4j-spark/core/src/main/scala/ai/catboost/spark/params/TrainingParams.scala"
       },
       "reason": "Setting of the Spark cluster execution (partitions, workers, driver connection); it has no meaning outside Spark.",
-      "status": "proposed",
-      "approval": null
+      "status": "approved",
+      "approval": {
+        "by": "AlexanderV",
+        "date": "2026-12-23"
+      }
     }
   ]
 }
