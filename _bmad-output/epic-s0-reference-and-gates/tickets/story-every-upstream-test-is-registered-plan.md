@@ -3,7 +3,7 @@ title: 'Every upstream test is registered'
 type: feature
 ticket: '7'
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: 'b5762f3ba79486b15d37118954b854a7e531038c'
 route: 'full'
 route_source: 'auto'

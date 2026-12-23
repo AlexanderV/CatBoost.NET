@@ -3,7 +3,7 @@ title: 'Чи допомагає Gortex орієнтуватися в upstream Ca
 type: chore
 ticket: '10'
 created: '2026-12-01'
-status: built
+status: done
 baseline_revision: '8807f99bc424ed4741ecf90bf5a7baf1009b0cbe'
 route: full
 route_source: auto
