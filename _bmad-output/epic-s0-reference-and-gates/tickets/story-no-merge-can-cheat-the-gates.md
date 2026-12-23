@@ -14,7 +14,7 @@ risk: high
 
 ## Description
 
-CI додає conformance, перегенерацію fixtures і перевірки проти обходу, зокрема заборону сесії реалізації змінювати тести, TestSpec і fixtures своєї story (AD-18); власник продукту робить перевірки обов'язковими в окремому ruleset без обходу. Свіжа сесія агента запускає все лише за AGENTS.md.
+CI додає conformance, перевірки повноти реєстрів, перегенерацію fixtures і перевірки проти обходу, зокрема заборону сесії реалізації змінювати тести, TestSpec і fixtures своєї story (AD-18); власник продукту робить перевірки обов'язковими в окремому ruleset без обходу. Свіжа сесія агента запускає все лише за AGENTS.md.
 
 ## Requirements
 
@@ -54,7 +54,13 @@ CI додає conformance, перегенерацію fixtures і перевір
    **And** обхід адміністратора лишається тільки в ruleset для review
    **And** чистий MR мерджиться
 
-7. **Передача в S1** (R10)
+7. **Повнота реєстрів** (R9)
+   **Given** MR, який прибирає запис із реєстру тестів чи можливостей upstream
+   **When** CI відпрацював
+   **Then** перевірка червона й називає пропущений запис
+   **And** чистий MR проходить ту саму перевірку
+
+8. **Передача в S1** (R10)
    **Given** свіжа сесія агента лише з `AGENTS.md`
    **When** виконує build, test і conformance
    **Then** усі команди працюють
@@ -78,4 +84,4 @@ CI додає conformance, перегенерацію fixtures і перевір
 - From story 2: reference/run.sh requires the local image .Id to equal reference.lock image.image_id (a pull by digest on a classic Docker store would be refused); run.sh --image <ref> only compares with committed fixtures and writes nothing.
 - Story 3: reference/run.sh without arguments needs both images; CI pulls the instrumented one by instrumented.instrumented_published_digest from reference/reference.lock.
 - Зі story 4: гейти не ловлять `<Import>` із `reference/`, а ліцензійний гейт не перевіряє залежності образу еталона (2026-12-01).
-- From story 8: check_upstream_features.py is not in CI yet (needs the reference image); open findings FND-005..009 and FND-013..015 mean the feature registry is complete only within its enumeration rules.
+- Зі stories 7 і 8: `check_upstream_tests.py` і `check_upstream_features.py` ще не в CI; вони читають upstream з образу еталона або з `--source <каталог>` (checkout зафіксованого SHA). Знахідки FND-005…009 і FND-013…015 закриті (2026-12-03); реєстр можливостей повний лише в межах правил переліку з `registry/README.md`, які команда повноти ділить із генератором.
