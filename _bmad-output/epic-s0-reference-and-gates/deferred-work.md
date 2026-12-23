@@ -18,3 +18,7 @@
 - source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/story-every-upstream-test-is-registered-plan.md`
   summary: `check_upstream_tests.py` validates only presence of `platform`, `acceptance_criterion`, `tests` and `kind`, not their types or allowed values.
   evidence: `platform: null` or `tests: "x"` passes `check_entries`; low severity, the README lists `bad-kind` but it fires only on a kind mismatch with the independent count.
+
+- source_plan: `_bmad-output/epic-s0-reference-and-gates/tickets/story-no-merge-can-cheat-the-gates.md`
+  summary: The gates do not catch `<Import>` from `reference/`, and the license gate does not check the dependencies of the reference image.
+  evidence: `CheckNothingComesFromReference` (CBN0001) covers `ProjectReference`, `Reference`, `Compile` and the other item types, not `<Import>`; image dependencies belong to R8 and AD-21. The product owner decides whether to ban `<Import>` in the gates or to accept the limit in `registry/limitations.json`; the question is outside R7, R9 and R10 of story 9.
